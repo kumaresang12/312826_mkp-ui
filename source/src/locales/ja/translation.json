@@ -2,6 +2,9 @@
   "common": {
     "language": "言語",
     "changeLanguage": "言語を変更",
+    "signedIn": "サインイン済み",
+    "logout": "ログアウト",
+    "publisher": "発行者",
     "collapse": "折りたたむ",
     "expand": "展開",
     "noPermission": "現在のユーザーロールにはこの操作を実行するための権限がありません。",
@@ -133,6 +136,7 @@
     "closeMessage": "メッセージを閉じる",
     "reject": "却下",
     "activate": "有効化",
+    "deactivate": "無効化",
     "asset": "アセット",
     "contributor": "貢献者",
     "deployment": "デプロイ",
@@ -177,7 +181,13 @@
       "hour": "h",
       "day": "d"
     },
-    "unknown": "Unknown"
+    "unknown": "不明",
+    "yes": "はい",
+    "no": "いいえ",
+    "true": "真",
+    "false": "偽",
+    "validate": "検証",
+    "review": "レビュー"
   },
   "ppl": {
     "brand": {
@@ -204,7 +214,7 @@
     "landing": {
       "header": {
         "title": "Reinvention",
-        "subtitle": "Marketplace"
+        "subtitle": "マーケットプレイス"
       },
       "hero": {
         "title": "厳選された1つのマーケットプレイスから、エンタープライズAIエージェントを発見、比較、起動できます。",
@@ -331,7 +341,7 @@
         "body": "AccentureのAI Agent Marketplaceは、企業チームを本番対応のAIアセットとつなぎ、イノベーションを加速し、測定可能なビジネス成果を生み出します。"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. All rights reserved.",
+        "copyright": "© 2026 Accenture. 無断転載を禁じます。",
         "columns": {
           "customers": "お客様向け",
           "partners": "パートナー向け",
@@ -489,8 +499,10 @@
         "provideAssetDetails": "アセット詳細を入力",
         "selectContributionMode": "提供方法を選択",
         "provideAgentDetails": "エージェント詳細と ROI 指標を入力",
+        "provideDataProductDetails": "データ製品の詳細を入力",
         "reviewValidationResults": "検証結果を確認",
-        "provideMcpDetails": "MCP詳細を入力"
+        "provideMcpDetails": "MCP詳細を入力",
+        "provideSkillDetails": "スキル詳細を入力"
       },
       "bulkUpload": {
         "title": "一括アップロード",
@@ -527,13 +539,155 @@
         "title": {
           "packagedagent": "エージェントマニフェストをアップロード",
           "deployed": "デプロイ済みエージェントを登録",
-          "sourcecode": "ソースコードをアップロード"
+          "sourcecode": "ソースコードをアップロード",
+          "sourcecodeSkill": "スキルソースコードをアップロード",
+          "dataproduct": "データ製品をアップロード"
         },
         "subtitle": "登録に必要な情報を入力してください"
+      },
+      "dataproduct": {
+        "step4": {
+          "subtitle": "マニフェストをアップロードしてデータ製品を登録してください"
+        },
+        "basic": {
+          "name": "名前", "namePh": "例：役割経路スキル分析",
+          "version": "バージョン", "versionPh": "例：1.0.0",
+          "description": "説明", "descriptionPh": "データ製品の内容を説明してください...",
+          "dataProductType": "データ製品タイプ", "dataProductTypePh": "データ製品タイプを選択",
+          "typeSource": "ソース", "typeConsumption": "コンサンプション", "typeAggregate": "アグリゲート",
+          "valueProposition": "価値提案", "valuePropositionPh": "価値提案を入力",
+          "frequency": "頻度", "frequencyPh": "例：日次、週次、月次、カスタム",
+          "customFrequency": "カスタム頻度", "customFrequencyPh": "カスタム頻度を入力",
+          "publisher": "発行者", "publisherPh": "発行者を入力",
+          "license": "ライセンス", "licensePh": "ライセンスを入力",
+          "department": "部門", "departmentPh": "部門を入力",
+          "lastUpdated": "最終更新日", "lastUpdatedPh": "例：2023-08-15",
+          "function": "機能", "functionPh": "製品の機能を入力",
+          "reinventionPartner": "ReInventionパートナー", "reinventionPartnerPh": "ReInventionパートナーを入力",
+          "industry": "業種", "industryPh": "例：銀行、医療、小売",
+          "dataType": "データタイプ", "dataTypePh": "例：サードパーティ、クライアント、Accenture"
+        },
+        "schema": {
+          "dataElements": "データ要素",
+          "businessTerm": "ビジネス用語", "businessTermPh": "例：顧客ID",
+          "criticalDataElement": "重要データ要素",
+          "systemOfRecord": "記録システム", "systemOfRecordPh": "例：SAP、Salesforce",
+          "derived": "派生",
+          "defaultValue": "デフォルト値", "defaultValuePh": "例：N/A",
+          "validValues": "有効値", "validValuesPh": "例：アクティブ、非アクティブ",
+          "description": "説明", "descriptionPh": "このデータ要素を説明してください...",
+          "dataQualityRules": "データ品質ルール", "addRule": "ルールを追加",
+          "elementName": "要素名", "elementNamePh": "例：顧客年齢",
+          "ruleDescription": "説明", "ruleDescriptionPh": "品質ルールを説明してください...",
+          "attributeType": "属性タイプ", "attributeTypePh": "例：文字列、整数",
+          "pii": "PII",
+          "sourceSystem": "ソースシステム", "sourceSystemPh": "例：SAP、Oracle",
+          "dimension": "ディメンション", "dimensionPh": "例：完全性、正確性、適時性、一意性、妙当性、一貫性",
+          "rule": "ルール", "rulePh": "品質ルールを定義してください...",
+          "metrics": "メトリクス",
+          "metricsName": "名前", "metricsNamePh": "例：顧客維持率",
+          "metricsCategory": "カテゴリ", "metricsCategoryPh": "例：ビジネスKPI",
+          "metricsDescription": "説明", "metricsDescriptionPh": "このメトリクスを説明してください...",
+          "metricsGranularity": "粒度", "metricsGranularityPh": "例：日次、月次",
+          "metricsDerivedFrom": "派生元", "metricsDerivedFromPh": "例：注文と収益テーブル",
+          "metricsComputationLogic": "計算ロジック", "metricsComputationLogicPh": "例：retained_customers / total_customers",
+          "ruleLabel": "ルール"
+        },
+        "lineage": {
+          "title": "リネージ",
+          "sourceSystem": "ソースシステム", "sourceSystemPh": "例：SAP",
+          "sourceSchema": "ソーススキーマ", "sourceSchemaPh": "例：dbo",
+          "sourceTable": "ソーステーブル", "sourceTablePh": "例：customer_master",
+          "sourceField": "ソースフィールド", "sourceFieldPh": "例：customer_id",
+          "sourceFunctionalName": "ソース機能名", "sourceFunctionalNamePh": "例：顧客識別子",
+          "sourceMetricName": "ソースメトリクス名", "sourceMetricNamePh": "例：総収益",
+          "sourceDataType": "ソースデータタイプ", "sourceDataTypePh": "例：VARCHAR",
+          "sourcePrecision": "ソース精度", "sourcePrecisionPh": "例：10",
+          "sourceIsKey": "ソースはキー", "sourceNotNull": "ソースはNOT NULL",
+          "transformationLogic": "変換ロジック", "transformationLogicPh": "例：CASE WHEN status = 'A' THEN 'Active'",
+          "errorHandling": "エラー処理", "errorHandlingPh": "例：エラーテーブルにルーティング",
+          "joinKey": "結合キー", "joinKeyPh": "例：customer_id",
+          "transformationComments": "変換コメント", "transformationCommentsPh": "変換メモを追加",
+          "targetSchema": "ターゲットスキーマ", "targetSchemaPh": "例：curated",
+          "targetTable": "ターゲットテーブル", "targetTablePh": "例：dim_customer",
+          "targetBusinessFieldName": "ターゲットビジネスフィールド名", "targetBusinessFieldNamePh": "例：顧客名",
+          "targetTechnicalFieldName": "ターゲット技術フィールド名", "targetTechnicalFieldNamePh": "例：cust_nm",
+          "targetDescription": "ターゲット説明", "targetDescriptionPh": "ターゲットフィールドを説明",
+          "targetTechnicalAlias": "ターゲット技術エイリアス", "targetTechnicalAliasPh": "例：c_nm",
+          "targetFormat": "ターゲットフォーマット", "targetFormatPh": "例：YYYY-MM-DD",
+          "targetLength": "ターゲット長", "targetLengthPh": "例：255",
+          "targetDataType": "ターゲットデータタイプ", "targetDataTypePh": "例：DECIMAL",
+          "targetPrecision": "ターゲット精度", "targetPrecisionPh": "例：10",
+          "targetIsKey": "ターゲットはキー", "targetNotNull": "ターゲットはNOT NULL",
+          "pii": "PII",
+          "piiHandling": "PII処理", "piiHandlingPh": "例：下流システムでマスキング",
+          "securityComments": "セキュリティコメント", "securityCommentsPh": "セキュリティメモを追加",
+          "errTargetFormatInvalid": "ターゲットフォーマットはYYYY-MM-DD形式である必要があります。",
+          "errTargetLengthInvalid": "ターゲット長は数値または小数である必要があります。",
+          "errSourcePrecisionInvalid": "ソース精度は数値または小数である必要があります。",
+          "errTargetPrecisionInvalid": "ターゲット精度は数値または小数である必要があります。"
+        },
+        "usecase": {
+          "businessUseCases": "ビジネスユースケース",
+          "captureSubtitle": "このデータ製品が使用される実際のビジネスシナリオを記録してください。",
+          "addUseCase": "ユースケースを追加",
+          "addClearTitle": "明確なタイトルを追加し、ビジネス価値を説明してください。",
+          "title": "タイトル", "titlePh": "例：顧客離反分析",
+          "description": "説明", "descriptionPh": "このデータ製品がどのように使用されるか、誰が恥似を受けるか、どのビジネス意思決定をサポートするかを説明してください...",
+          "errTitleRequired": "タイトルは必須です。",
+          "errDescriptionRequired": "説明は必須です。",
+          "useCaseLabel": "ユースケース",
+          "scenarioLabel": "シナリオ"
+        },
+        "audience": {
+          "targetAudience": "ターゲットオーディエンス",
+          "internal": "内部",
+          "internalDesc": "従業員、社内チーム、企業ワークフロー向け",
+          "consumerFacing": "消費者向け",
+          "consumerFacingDesc": "外部ユーザー、パートナー、公開体験向け",
+          "errConsumersRequired": "ターゲットオーディエンスを選択する必要があります。",
+          "errToastTitle": "オーディエンス情報にバリデーションエラーがあります",
+          "errReviewMessage": "フィールドレベルのメッセージを確認して再試行してください。"
+        },
+        "governance": {
+          "ownerEnterpriseId": "データ製品オーナーのエンタープライズID", "ownerEnterpriseIdPh": "データ製品オーナーのエンタープライズIDを入力",
+          "dataOwnerEnterpriseId": "データオーナーのエンタープライズID", "dataOwnerEnterpriseIdPh": "データオーナーのエンタープライズIDを入力",
+          "dataStewardEnterpriseId": "データスチュワードのエンタープライズID", "dataStewardEnterpriseIdPh": "データスチュワードのエンタープライズIDを入力",
+          "status": "ステータス", "statusPh": "ステータスを入力",
+          "credentialed": "認定済み",
+          "sensitiveDataTypes": "機密データタイプ", "sensitiveDataTypesPh": "例：PII/NA",
+          "errOwnershipRequired": "少なくとも1つのオーナー IDが必要です（データ製品オーナー、データオーナー、またはデータスチュワード）。",
+          "errCredentialedRequired": "認定は必須です（はいまたはいいえ）。",
+          "errCredentialedPII": "機密データタイプにPIIが含まれる場合、認定は\"はい\"である必要があります。",
+          "errSensitiveRequired": "少なくとも1つの機密データタイプが必要です。",
+          "errToastTitle": "ガバナンス情報にバリデーションエラーがあります",
+          "errReviewMessage": "フィールドレベルのメッセージを確認して再試行してください。"
+        },
+        "validation": {
+          "completedDesc": "データ製品マニフェストの検証が正常に完了しました。",
+          "outcome": "結果",
+          "summary": "サマリー",
+          "riskLevel": "リスクレベル",
+          "findings": "所見",
+          "severityLevel": "重大度レベル",
+          "manifestField": "マニフェストフィールド",
+          "message": "メッセージ",
+          "suggestedFix": "推奨修正",
+          "notAvailable": "利用不可",
+          "na": "N/A",
+          "noFindings": "所見はありません。",
+          "submitFailedTitle": "データ製品の送信に失敗しました",
+          "submitSuccessTitle": "データ製品が追加されました"
+        }
       },
       "formTabs": {
         "technical": "技術",
         "basic": "基本情報",
+        "schema": "スキーマ",
+        "lineage": "リネージ",
+        "usecase": "ユースケース",
+        "governance": "ガバナンス",
+        "additionalInfo": "追加情報",
         "roi": "ROI と価値",
         "validation": "オーディエンス",
         "catalogPolicy": "カタログポリシー",
@@ -679,7 +833,7 @@
         "mcpAuth": {
           "jwt": "JWT",
           "apiKey": "API キー",
-          "bearerToken": "Bearer トークン",
+          "bearerToken": "ベアラー トークン",
           "oauth": "OAuth",
           "basic": "ベーシック"
         },
@@ -701,7 +855,11 @@
         "mcpPasswordPh": "パスワード",
         "capabilitiesDeployed": "機能 *",
         "mcpAuthType": "MCP 認証",
-        "mcpJsonFile": "MCP JSON"
+        "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "通信プロトコル",
+        "communicationProtocolPlaceholder": "通信プロトコルを選択",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP"
       },
       "common": {
         "validationToastDesc": "各フィールドのメッセージを確認して、再度お試しください。",
@@ -798,6 +956,94 @@
             "label": "関連アセット",
             "description": "関連するエージェント/MCP/ツールへのリンク"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "メディア",
+            "coverImages": "カバー画像",
+            "demoVideo": "デモ動画",
+            "galleryImages": "ギャラリー画像"
+          },
+          "documentation": {
+            "title": "ドキュメント",
+            "wiki": "Wiki",
+            "userGuide": "ユーザーガイド",
+            "apiDocumentation": "APIドキュメント"
+          },
+          "metrics": {
+            "title": "メトリクスと分析",
+            "roiMetrics": "ROIメトリクス",
+            "usageMetrics": "利用メトリクス",
+            "slaDefinitions": "SLA定義",
+            "costModel": "コストモデル"
+          },
+          "metadata": {
+            "title": "メタデータ",
+            "ownerContact": "オーナー連絡先",
+            "supportChannel": "サポートチャンネル",
+            "tagsAndKeywords": "タグとキーワード",
+            "addTag": "タグまたはキーワードを追加"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "ヘルス",
+          "readiness": "レディネス",
+          "liveness": "ライブネス",
+          "path": "パス",
+          "method": "メソッド",
+          "initialDelaySeconds": "初期遅延（秒）",
+          "timeoutSeconds": "タイムアウト（秒）",
+          "expectedStatusCode": "期待ステータスコード",
+          "periodSeconds": "期間（秒）",
+          "failureThreshold": "失敗閾値"
+        },
+        "observability": {
+          "title": "オブザーバビリティ",
+          "logging": "ログ",
+          "level": "レベル",
+          "framework": "フレームワーク",
+          "metrics": "メトリクス",
+          "tracing": "トレース"
+        },
+        "monitoring": {
+          "title": "モニタリング",
+          "metricsEndpoint": "メトリクスエンドポイント",
+          "logsEndpoint": "ログエンドポイント",
+          "tracingEnabled": "トレース有効",
+          "alerting": "アラート",
+          "alertingSubtitle": "アラートが有効です — 以下で閾値を設定してください",
+          "errorRate": "エラー率",
+          "responseTime": "応答時間",
+          "availability": "可用性"
+        },
+        "permissions": {
+          "title": "権限",
+          "network": "ネットワーク",
+          "defaultDenyNetwork": "デフォルト拒否ネットワーク",
+          "dataRetentionDays": "データ保持日数",
+          "dataEncryptionInTransit": "転送中のデータ暗号化",
+          "dataEncryptionAtRest": "保存時のデータ暗号化",
+          "allowNetwork": "許可ネットワーク",
+          "dataClassification": "データ分類",
+          "logRedaction": "ログ編集"
+        },
+        "rateLimit": {
+          "title": "レート制限",
+          "requestsPerMinute": "毎分リクエスト数",
+          "requestsPerHour": "毎時リクエスト数",
+          "requestsPerDay": "毎日リクエスト数",
+          "burstLimit": "バースト制限",
+          "throttleOnExceed": "超過時のスロットル"
+        },
+        "errorHandling": {
+          "title": "エラーハンドリング",
+          "retryableStatusCodes": "リトライ可能ステータスコード",
+          "nonRetryableStatusCodes": "リトライ不可ステータスコード",
+          "errorMapping": "エラーマッピング",
+          "remove": "削除",
+          "addRow": "行を追加"
         }
       },
       "roi": {
@@ -841,17 +1087,25 @@
           "toastTitle": "ROI と価値に検証エラーがあります"
         },
         "deployed": {
-          "pricePerRun": "実行あたりの価格 *",
+          "pricingModel": "価格モデル",
+          "basePrice": "基本価格",
+          "basePricePh": "例: $0",
+          "pricingOptions": {
+            "usage": "従量課金",
+            "subscription": "サブスクリプション",
+            "free": "無料"
+          },
+          "pricePerRun": "実行あたりの価格",
           "pricePerRunPh": "例: $0.15",
-          "timeSavedPerRun": "実行あたりの節約時間 *",
+          "timeSavedPerRun": "実行あたりの節約時間",
           "timeSavedPerRunPh": "例: 12 分",
-          "estimatedRunsPerMonth": "月間推定実行回数 *",
+          "estimatedRunsPerMonth": "月間推定実行回数",
           "estimatedRunsPerMonthPh": "例: 15000",
-          "estimatedMonthlyPrice": "推定月額料金 *",
+          "estimatedMonthlyPrice": "推定月額料金",
           "estimatedMonthlyPricePh": "例: $2250",
-          "monthlyManualCost": "月間手動コスト *",
+          "monthlyManualCost": "月間手動コスト",
           "monthlyManualCostPh": "例: $75000",
-          "monthlyManualHours": "月間手動時間 *",
+          "monthlyManualHours": "月間手動時間",
           "monthlyManualHoursPh": "例: 3000 時間"
         }
       },
@@ -876,11 +1130,15 @@
       "source": {
         "repoUrl": "リポジトリ URL",
         "noRepoUrl": "リポジトリ URL なし",
-        "branch": "ブランチ"
+        "branch": "ブランチ",
+        "validationGuideLink": "検証ガイド",
+        "validationGuideTitle": "検証ガイド",
+        "validationGuideSubtitle": "スキル検証の要件とチェック"
       },
       "save": {
         "failedTitle": "保存に失敗しました",
         "failedDesc": "提供内容を保存できませんでした。",
+        "duplicateDesc": "同じ名前またはパスの貢献が既に存在します。",
         "deployedSuccessTitle": "コントリビューションを保存しました",
         "deployedSuccessDesc": "デプロイされたエージェントのコントリビューションが保存されました。",
         "successTitle": "コントリビューションを保存しました",
@@ -915,6 +1173,8 @@
         "autoFixable": "自動修正可能",
         "suggestedFix": "推奨修正",
         "fieldSuffixValidation": " 検証",
+        "skillValidationName": "スキル検証",
+        "violationsTitle": "違反",
         "status": {
           "not_started": "未開始",
           "in_progress": "進行中",
@@ -998,6 +1258,59 @@
         "activateModal": {
           "fallbackContribution": "この提供"
         },
+        "authModal": {
+          "updateAuthTitle": "認証情報を更新",
+          "authTypeLabel": "認証タイプ",
+          "apiKeyLabel": "APIキー",
+          "apiKeyPlaceholder": "APIキーを入力してください",
+          "apiKeyRequired": "APIキーは必須です。",
+          "bearerTokenLabel": "Bearerトークン",
+          "bearerTokenPlaceholder": "Bearerトークンを入力してください",
+          "bearerTokenRequired": "Bearerトークンは必須です。",
+          "jwtLabel": "JWT",
+          "jwtPlaceholder": "JWTを入力してください",
+          "jwtRequired": "JWTは必須です。",
+          "clientIdLabel": "クライアントID",
+          "clientIdPlaceholder": "クライアントID",
+          "clientIdRequired": "クライアントIDは必須です。",
+          "clientSecretLabel": "クライアントシークレット",
+          "clientSecretPlaceholder": "クライアントシークレット",
+          "clientSecretRequired": "クライアントシークレットは必須です。",
+          "clientScopeLabel": "クライアントスコープ",
+          "clientScopePlaceholder": "クライアントスコープ",
+          "clientScopeRequired": "クライアントスコープは必須です。",
+          "tokenUrlLabel": "トークンURL",
+          "tokenUrlPlaceholder": "https://...",
+          "tokenUrlRequired": "トークンURLは必須です。",
+          "authTypeMissing": "認証タイプがありません。",
+          "unsupportedAuthType": "サポートされていない認証タイプです: {{authType}}。",
+          "contributionMissing": "選択されたコントリビューションがありません。",
+          "authIdMissing": "認証IDが見つかりません。",
+          "previousAuthMissing": "以前の認証情報を利用できません。",
+          "validate": "検証",
+          "validating": "検証中...",
+          "fetchFailed": "認証情報の取得に失敗しました",
+          "fetchFailedDesc": "認証情報を取得できませんでした。しばらくしてからもう一度お試しください。",
+          "fetchFailedDefault": "認証情報の取得に失敗しました。",
+          "noAuthFound": "このエージェントの認証情報が見つかりません。",
+          "updateFailed": "認証情報の更新に失敗しました",
+          "updateFailedDefault": "認証情報を更新できませんでした。",
+          "rollbackFailed": "ロールバックに失敗しました",
+          "rollbackFailedDesc": "エージェントの検証に失敗し、以前の認証情報の復元にも失敗しました。ポップアップを再度開き、認証情報を確認してください。",
+          "manifestFetchFailed": "マニフェストの取得に失敗しました",
+          "manifestFetchFailedDesc": "検証用のマニフェストを取得できませんでした。",
+          "manifestParseError": "オブジェクトストレージから取得したマニフェストを解析できませんでした。",
+          "validationTypeMissing": "検証タイプがありません",
+          "validationTypeUndetermined": "このエージェントがA2AまたはMCPに対応しているか判断できません。",
+          "validationFailed": "エージェントの検証に失敗しました",
+          "validationFailedDesc": "認証情報が無効なため、エージェントの検証に失敗しました。",
+          "validationSucceeded": "エージェントの検証に成功しました",
+          "validationSuccessDesc": "認証情報が更新され、エージェントの検証が正常に完了しました。",
+          "validationSectionLabel": "検証",
+          "recommendedActions": "推奨される対応",
+          "showValue": "値を表示",
+          "hideValue": "値を非表示"
+        },
         "contributionTypes": {
           "manifest": "マニフェスト",
           "deployed": "デプロイ済み",
@@ -1080,26 +1393,35 @@
         "loadingRuntimesShort": "ランタイムを読み込み中...",
         "loadingCompliance": "読み込み中...",
         "complianceReady": "コンプライアンスチェックが読み込まれました。",
-        "noRuntimesError": "ランタイムを利用できません",
-        "noRuntimesListed": "利用可能なランタイムがありません",
-        "placeholder": "ランタイムを選択してください",
-        "emptyRuntimeList": "ランタイムが返されませんでした。後でもう一度試すか、サポートに連絡してください。",
+        "noRuntimesError": "実行環境を利用できません",
+        "noRuntimesListed": "利用可能な実行環境がありません",
+        "placeholder": "実行環境を選択してください",
+        "emptyRuntimeList": "実行環境が返されませんでした。後でもう一度試すか、サポートに連絡してください。",
         "options": {
+          "externalAgent": "外部エージェント",
           "default": "デフォルト",
-          "kubernetes": "Kubernetes",
-          "amazonBedrock": "Amazon Bedrock",
-          "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "kubernetes": "カバネティス",
+          "amazonBedrock": "アマゾン ベッドロック",
+          "azureAiAgentService": "アジュール人工知能エージェントサービス",
+          "vertexAiAgentBuilder": "バーテックス人工知能エージェントビルダー",
+          "bedrockEnvironment": "ベッドロック環境",
+          "demonstrationRuntime": "デモ実行環境",
+          "googleVertexAi": "グーグル バーテックス人工知能",
+          "azureOpenAiRuntime": "アジュール オープン人工知能実行環境",
+          "customRuntime": "カスタム実行環境",
+          "internalAgent": "内部エージェント",
+          "demo2ExecutionEnvironment": "デモ 2 実行環境",
+          "demo3ExecutionEnvironment": "デモ 3 実行環境"
         },
         "loadSuccessTitle": "コンプライアンスチェックを読み込みました",
         "loadSuccessDesc": "この部門のコンプライアンスデータの準備ができました。",
         "section": {
-          "runtime": "ランタイム",
+          "runtime": "実行環境",
           "build": "ビルド",
           "deploy": "デプロイ"
         },
-        "environment": "ランタイム環境",
-        "environmentPlaceholder": "ランタイム環境を選択",
+        "environment": "実行環境",
+        "environmentPlaceholder": "実行環境を選択",
         "table": {
           "description": "説明",
           "runtimeService": "ランタイムサービス",
@@ -1235,7 +1557,9 @@
             "descriptionMin": "説明は300文字以上である必要があります。",
             "domainRequired": "少なくとも1つのドメインを選択してください。",
             "departmentRequired": "部門は必須です。",
-            "capabilitiesRequired": "少なくとも1つの機能を追加してください。"
+            "capabilitiesRequired": "少なくとも1つの機能を追加してください。",
+            "capabilityMaxLength": "各機能は50文字以下である必要があります。",
+            "capabilityDuplicate": "機能はすでに追加されています。"
           }
         },
         "connectionDetails": {
@@ -1295,6 +1619,82 @@
           "failedDesc": "接続検証に失敗しました。",
           "successTitle": "接続を検証しました",
           "successDesc": "MCP接続の検証が成功しました。"
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "スキルを貢献する",
+        "bannerSubtitle": "スキルの貢献方法を選択してください",
+        "packaged": {
+          "title": "パッケージ化スキル",
+          "description": "登録用のパッケージ化スキルアーティファクトをアップロード"
+        },
+        "deployed": {
+          "title": "デプロイ済みスキル",
+          "description": "エンドポイント検証付きの既存のデプロイ済みスキルを登録"
+        },
+        "sourcecode": {
+          "title": "ソースコード",
+          "description": "プラットフォーム管理によるビルドとデプロイのためのスキルソースコードをアップロード"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "デプロイ済みスキルを登録",
+            "sourcecode": "スキルソースコードをアップロード"
+          },
+          "subtitle": {
+            "default": "スキルを登録するために必要な情報を入力してください",
+            "deployed": "デプロイ済みスキルを登録するために必要な情報を入力してください"
+          }
+        },
+        "basic": {
+          "name": "スキル名",
+          "namePlaceholder": "例：インシデント要約スキル",
+          "descriptionPlaceholder": "スキルの機能を説明してください...",
+          "version": "バージョン",
+          "executable": "実行可能",
+          "errors": {
+            "nameRequired": "スキル名は必須です。",
+            "versionRequired": "バージョンは必須です。",
+            "versionFormat": "バージョンは1.0.0の形式でなければなりません。",
+            "capabilitiesRequired": "少なくとも1つの機能を追加してください。",
+            "capabilityMaxLength": "各機能は50文字以下である必要があります。",
+            "capabilityDuplicate": "機能はすでに追加されています。"
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "ベースURL",
+          "requestProtocol": "リクエストプロトコル",
+          "healthEndpoint": "ヘルスエンドポイント",
+          "healthMethod": "ヘルスメソッド",
+          "discoveryEndpoint": "ディスカバリエンドポイント",
+          "discoveryMethod": "ディスカバリメソッド",
+          "invokeEndpoint": "呼び出しエンドポイント",
+          "invokeMethod": "呼び出しメソッド",
+          "inputSchema": "入力スキーマ",
+          "outputSchema": "出力スキーマ",
+          "errors": {
+            "baseUrlRequired": "ベースURLは必須です。",
+            "healthEndpointRequired": "ヘルスエンドポイントは必須です。",
+            "healthMethodRequired": "ヘルスメソッドは必須です。",
+            "discoveryEndpointRequired": "ディスカバリエンドポイントは必須です。",
+            "discoveryMethodRequired": "ディスカバリメソッドは必須です。",
+            "invokeEndpointRequired": "呼び出しエンドポイントは必須です。",
+            "invokeMethodRequired": "呼び出しメソッドは必須です。"
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "スキルの接続を検証し、利用可能なエンドポイントを確認します。"
+        },
+        "validate": {
+          "successTitle": "検証に成功しました",
+          "successDesc": "スキルの検証が正常に完了しました。",
+          "failedTitle": "検証に失敗しました",
+          "failedDesc": "スキルの検証に失敗しました。"
+        },
+        "review": {
+          "missingSkillId": "スキルIDがありません。レビューを送信する前に貢献を保存してください。"
         }
       }
     },
@@ -1385,6 +1785,7 @@
       "title": "検証ダッシュボード",
       "subtitle": "投稿されたアセットをレビューして検証",
       "summary": {
+        "total": "レビュー総数",
         "pending": "保留",
         "approved": "承認済み",
         "needsChanges": "要修正",
@@ -1439,6 +1840,10 @@
         "passed": "合格",
         "warning": "警告",
         "failed": "失敗"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "成功しました",
+        "deployedAgentFullSuccessDesc": "成功"
       },
       "fixBadge": "修正",
       "fixPrefix": "修正:",
@@ -1559,6 +1964,24 @@
       "enterpriseTier": "エンタープライズ",
       "costBreakdown": "コスト内訳",
       "noCostBreakdownAvailable": "コスト内訳はありません",
+      "costBreakdownItems": {
+        "compute": "コンピュート",
+        "Compute": "コンピュート",
+        "apiCalls": "APIコール",
+        "Api Calls": "APIコール",
+        "storage": "ストレージ",
+        "Storage": "ストレージ",
+        "support": "サポート",
+        "Support": "サポート",
+        "infrastructure": "インフラ",
+        "licensing": "ライセンス",
+        "maintenance": "メンテナンス",
+        "training": "トレーニング",
+        "integration": "統合",
+        "data": "データ",
+        "network": "ネットワーク",
+        "security": "セキュリティ"
+      },
       "noPricingAvailable": "価格情報はありません",
       "noPricingProvided": "このエージェントの価格情報は提供されていません。",
       "noRoiDataAvailable": "ROI データはありません",
@@ -1569,6 +1992,8 @@
       "allReleasesFor": "{{name}} のすべてのリリース",
       "noVersionHistoryAvailable": "バージョン履歴はありません",
       "noVersionInfoProvided": "このエージェントのバージョン情報は提供されていません。",
+      "comingSoon": "近日公開",
+      "versionsComingSoon": "バージョン履歴はまもなく利用可能になります。",
       "noComplianceDataAvailable": "コンプライアンスデータはありません",
       "noComplianceProvided": "このエージェントのコンプライアンス情報は提供されていません。",
       "sections": {
@@ -1584,11 +2009,17 @@
       },
       "exec": {
         "initialize": "初期化",
+        "initializeDesc": "{{name}}設定を読み込む",
         "authenticate": "認証",
+        "authenticateDesc": "資格情報と権限を検証",
         "connect": "接続",
+        "connectDesc": "{{integration}}に接続",
         "process": "処理",
+        "processDesc": "主要な分析パイプラインを実行",
         "validate": "検証",
-        "output": "出力"
+        "validateDesc": "コンプライアンスと品質チェックを実行",
+        "output": "出力",
+        "outputDesc": "結果と通知を生成"
       },
       "techDocs": {
         "apiReference": "API リファレンス",
@@ -1615,6 +2046,9 @@
         "impactSummary": "ROI 影響サマリー",
         "noSummaryAvailable": "サマリーはありません。"
       },
+      "versionChanges": {
+        "improvedFaultDetection": "障害検出精度が12%向上"
+      },
       "versionStatus": {
         "current": "現在",
         "stable": "安定",
@@ -1627,6 +2061,11 @@
       }
     },
     "chat": {
+      "online": "オンライン",
+      "sessions": "セッション",
+      "untitledChat": "無題のチャット",
+      "newSession": "新しいセッション",
+      "sessionLimitReached": "セッション制限に達しました（最大{{max}}件）。新しいセッションを開始するには、セッションを削除してください。",
       "suggestedQuestions": "おすすめの質問",
       "typeAnswerOrClickOption": "回答を入力するか、選択肢をクリックしてください...",
       "askAnything": "{{name}} に何でも質問してください..."

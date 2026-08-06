@@ -287,7 +287,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
       const hasMore = Boolean(data?.has_more);
       const mapped = list.map((s) => ({
         id: s.session_id,
-        name: s.session_name || s.agent_name || "Untitled Chat",
+        name: s.session_name || s.agent_name || tr("ppl.chat.untitledChat", { defaultValue: "Untitled Chat" }),
         dbId: s.id,
       }));
       if (beforeId != null) {
@@ -383,7 +383,7 @@ export default function AgentChatCanvas1({ agent, light, onClose }) {
       if (data?.status_code != null) return null;
       const newSessionId = data?.session_id;
       if (!newSessionId) return null;
-      const newSession = { id: newSessionId, name: "Untitled Chat", dbId: null };
+      const newSession = { id: newSessionId, name: tr("ppl.chat.untitledChat", { defaultValue: "Untitled Chat" }), dbId: null };
       setSessions((prev) => [newSession, ...prev]);
       setActiveSessionId(newSessionId);
       activeSessionIdRef.current = newSessionId;
@@ -2090,12 +2090,17 @@ function renderInlineMd(text, keyPrefix, isUserMessage = false) {
   return tokens.map((token, i) => {
     const k = `${keyPrefix}-tk${i}`;
     switch (token.type) {
-      case "code":
+      case "code": {
+        // A backtick-wrapped URL should render as a link, not a code badge.
+        if (/^https?:\/\/\S+$/.test(token.content.trim())) {
+          return <React.Fragment key={k}>{renderLinkifiedText(token.content, k, isUserMessage)}</React.Fragment>;
+        }
         return (
           <code key={k} className="px-1.5 py-0.5 rounded text-[11px] font-mono" style={inlineCodeStyle}>
             {token.content}
           </code>
         );
+      }
       case "bold":
         return <strong key={k}>{renderLinkifiedText(token.content, k, isUserMessage)}</strong>;
       case "italic":

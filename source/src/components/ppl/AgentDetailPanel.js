@@ -6,7 +6,7 @@ import {
   ArrowLeft, Star, ShieldCheck, FileCheck, Eye, Play, Users, Bot, Clock,
   DollarSign, TrendingUp, BookOpen, FileText, GitBranch, CheckCircle2,
   XCircle, AlertTriangle, Zap, Activity, Server, Cpu, BarChart3,
-  ChevronDown, ChevronRight, ExternalLink, Download, Copy, Tag, Wrench
+  ChevronDown, ChevronRight, ExternalLink, Download, Copy, Tag, Wrench, Lightbulb
 } from "lucide-react";
 import { useParams } from "react-router-dom";
 import WikiDocBody from "./WikiDocBody.js";
@@ -24,12 +24,12 @@ const badgeIcons = {
 
 // Mock execution steps
 const generateExecutionSteps = (agent, tr) => [
-  { step: 1, label: tr("ppl.agentDetails.exec.initialize", { defaultValue: "Initialize" }), description: `Load ${agent?.name || "agent"} configuration`, duration: "0.3s", status: "completed" },
-  { step: 2, label: tr("ppl.agentDetails.exec.authenticate", { defaultValue: "Authenticate" }), description: "Validate credentials & permissions", duration: "0.5s", status: "completed" },
-  { step: 3, label: tr("ppl.agentDetails.exec.connect", { defaultValue: "Connect" }), description: `Connect to ${agent?.integrations?.[0] || "API"}`, duration: "1.2s", status: "completed" },
-  { step: 4, label: tr("ppl.agentDetails.exec.process", { defaultValue: "Process" }), description: "Execute primary analysis pipeline", duration: "3.8s", status: "running" },
-  { step: 5, label: tr("ppl.agentDetails.exec.validate", { defaultValue: "Validate" }), description: "Run compliance & quality checks", duration: "1.1s", status: "pending" },
-  { step: 6, label: tr("ppl.agentDetails.exec.output", { defaultValue: "Output" }), description: "Generate results & notifications", duration: "0.4s", status: "pending" },
+  { step: 1, label: tr("ppl.agentDetails.exec.initialize", { defaultValue: "Initialize" }), description: tr("ppl.agentDetails.exec.initializeDesc", { defaultValue: "Load {{name}} configuration", name: agent?.name || "agent" }), duration: "0.3s", status: "completed" },
+  { step: 2, label: tr("ppl.agentDetails.exec.authenticate", { defaultValue: "Authenticate" }), description: tr("ppl.agentDetails.exec.authenticateDesc", { defaultValue: "Validate credentials & permissions" }), duration: "0.5s", status: "completed" },
+  { step: 3, label: tr("ppl.agentDetails.exec.connect", { defaultValue: "Connect" }), description: tr("ppl.agentDetails.exec.connectDesc", { defaultValue: "Connect to {{integration}}", integration: agent?.integrations?.[0] || "API" }), duration: "1.2s", status: "completed" },
+  { step: 4, label: tr("ppl.agentDetails.exec.process", { defaultValue: "Process" }), description: tr("ppl.agentDetails.exec.processDesc", { defaultValue: "Execute primary analysis pipeline" }), duration: "3.8s", status: "running" },
+  { step: 5, label: tr("ppl.agentDetails.exec.validate", { defaultValue: "Validate" }), description: tr("ppl.agentDetails.exec.validateDesc", { defaultValue: "Run compliance & quality checks" }), duration: "1.1s", status: "pending" },
+  { step: 6, label: tr("ppl.agentDetails.exec.output", { defaultValue: "Output" }), description: tr("ppl.agentDetails.exec.outputDesc", { defaultValue: "Generate results & notifications" }), duration: "0.4s", status: "pending" },
 ];
 
 const generateTechDocs = (agent, tr) => [
@@ -49,15 +49,15 @@ const generateTechDocs = (agent, tr) => [
   { title: tr("ppl.agentDetails.techDocs.releaseNotes", { defaultValue: "Release Notes" }), description: tr("ppl.agentDetails.techDocs.releaseNotesDesc", { defaultValue: "Changelog & migration guides" }), icon: GitBranch, url: "#" },
 ];
 
-export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
-  const { t: tr } = useTranslation();
+export default function AgentDetailPanel({ agent, runCount, light, t, onBack, onRun }) {
+  const { t: tr, i18n } = useTranslation();
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const [activeSection, setActiveSection] = useState("about");
-  const [expandedWiki, setExpandedWiki] = useState(0);
+  const [expandedWiki, setExpandedWiki] = useState(-1);
   const [contributionId, setContributionId] = useState(agent?.contribution_id);
-  const executionSteps = useMemo(() => generateExecutionSteps(agent, tr), [agent, tr]);
-  const techDocs = useMemo(() => generateTechDocs(agent, tr), [agent, tr]);
+  const executionSteps = useMemo(() => generateExecutionSteps(agent, tr), [agent, tr, i18n.language]);
+  const techDocs = useMemo(() => generateTechDocs(agent, tr), [agent, tr, i18n.language]);
 
   const { assetsId } = useParams();
   const assetType = (assetsId ?? '').split('_')[0].toLowerCase();
@@ -66,6 +66,12 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const s3FolderName = selectedLanguage.split('-')[0] || "en"; // e.g., 'en' from 'en-English'
 
+  // Update contributionId when agent prop changes
+  useEffect(() => {
+    if (agent?.contribution_id) {
+      setContributionId(agent.contribution_id);
+    }
+  }, [agent?.contribution_id]);
   // Update contributionId when agent prop changes
   useEffect(() => {
     if (agent?.contribution_id) {
@@ -127,24 +133,24 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
     };
   }, [contributionId, assetType, s3FolderName]);
 
-  const hideTabs = assetType === "mcp"
+  const hideTabs = assetType === "mcp" || assetType === "plugin"
     ? ["preview", "techdocs", "offers", "pricing", "roi", "compliance"]
     : assetType === "skill"
       ? ["roi", "wiki", "tools"]
       : ["tools"];
 
   const sections = useMemo(() => ([
-    { id: "about", label: tr("ppl.agentDetails.sections.about", { defaultValue: "About" }), icon: Bot },
-    { id: "preview", label: tr("ppl.agentDetails.sections.preview", { defaultValue: "Execution Preview" }), icon: Play },
-    { id: "offers", label: tr("ppl.agentDetails.sections.offers", { defaultValue: "What It Offers" }), icon: Zap },
-    { id: "pricing", label: tr("ppl.agentDetails.sections.pricing", { defaultValue: "Pricing" }), icon: DollarSign },
-    { id: "roi", label: tr("ppl.agentDetails.sections.roi", { defaultValue: "ROI" }), icon: TrendingUp },
-    { id: "wiki", label: tr("ppl.agentDetails.sections.wiki", { defaultValue: "Wiki" }), icon: BookOpen },
-    { id: "techdocs", label: tr("ppl.agentDetails.sections.techdocs", { defaultValue: "Tech Docs" }), icon: FileText },
-    { id: "versions", label: tr("ppl.agentDetails.sections.versions", { defaultValue: "Versions" }), icon: GitBranch },
-    { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
-    { id: "tools", label: "Tools", icon: Wrench },
-  ].filter(s => !hideTabs.includes(s.id))), [tr, hideTabs]);
+        { id: "about", label: tr("ppl.agentDetails.sections.about", { defaultValue: "About" }), icon: Bot },
+        { id: "preview", label: tr("ppl.agentDetails.sections.preview", { defaultValue: "Execution Preview" }), icon: Play },
+        { id: "offers", label: tr("ppl.agentDetails.sections.offers", { defaultValue: "What It Offers" }), icon: Zap },
+        { id: "pricing", label: tr("ppl.agentDetails.sections.pricing", { defaultValue: "Pricing" }), icon: DollarSign },
+        { id: "roi", label: tr("ppl.agentDetails.sections.roi", { defaultValue: "ROI" }), icon: TrendingUp },
+        { id: "wiki", label: tr("ppl.agentDetails.sections.wiki", { defaultValue: "Wiki" }), icon: BookOpen },
+        { id: "techdocs", label: tr("ppl.agentDetails.sections.techdocs", { defaultValue: "Tech Docs" }), icon: FileText },
+        { id: "versions", label: tr("ppl.agentDetails.sections.versions", { defaultValue: "Versions" }), icon: GitBranch },
+        { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
+    { id: "tools", label: assetType === "plugin" ? "Components" : "Tools", icon: Wrench },
+  ].filter(s => !hideTabs.includes(s.id))), [tr, hideTabs, assetType, i18n.language]);
 
   const statusColor = (s) => {
     if (s === "passed") return light ? "text-[hsl(152_60%_30%)] bg-[hsl(152_60%_40%/0.08)]" : "text-[hsl(152_60%_55%)] bg-[hsl(152_60%_40%/0.12)]";
@@ -172,14 +178,14 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
   //   !data;
 
   const catalogNames = Array.isArray(agent?.catalog_data_names)
-    ? agent.catalog_data_names
-    : agent?.catalog_data_names
-      ? [agent.catalog_data_names]
-      : [];
+  ? agent.catalog_data_names
+  : agent?.catalog_data_names
+  ? [agent.catalog_data_names]
+  : [];
 
-  const visibleNames = catalogNames.slice(0, 2);
-  const remainingCount = catalogNames.length - visibleNames.length;
-  const remainingNames = catalogNames.slice(2);
+const visibleNames = catalogNames.slice(0, 2);
+const remainingCount = catalogNames.length - visibleNames.length;
+const remainingNames = catalogNames.slice(2);
 
   const isDataProduct = assetType === "dataproduct";
 
@@ -236,12 +242,10 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
               <span className={`text-sm font-medium ${t.textPrimary}`}>{data.usage.rating}</span>
             </div>
           )}
-          {data.usage?.total_runs != null && (
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]"}`}>
-              <Users className={`h-4 w-4 ${a.softText}`} />
-              <span className={`text-sm font-medium ${t.textPrimary}`}>{Number(data.usage.total_runs).toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
-            </div>
-          )}
+          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]"}`}>
+            <Users className={`h-4 w-4 ${a.softText}`} />
+            <span className={`text-sm font-medium ${t.textPrimary}`}>{Number(runCount ?? 0).toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
+          </div>
           {/* {onRun && (
             <button
               onClick={() => onRun(agent)}
@@ -295,19 +299,21 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                     <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                       <h3 className={`text-sm font-medium ${t.textPrimary} mb-3`}>{tr("ppl.agentDetails.quickFacts", { defaultValue: "Quick Facts" })}</h3>
                       {[
-                        { label: tr("common.category", { defaultValue: "Category" }), value: data.category?.[0]?.values?.[0] || data.department },
+                        { label: tr("common.category", { defaultValue: "Category" }), value: assetType === "plugin"
+                            ? (data.category || []).flatMap(c => Array.isArray(c?.values) ? c.values : []).filter(Boolean).join(", ") || data.department
+                            : data.category?.[0]?.values?.[0] || data.department },
                         { label: tr("common.department", { defaultValue: "Department" }), value: data.department },
                         { label: tr("common.rating", { defaultValue: "Rating" }), value: data.usage?.rating },
-                        { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: data.usage?.total_runs },
+                        { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: String(runCount ?? 0) },
                         { label: tr("common.integrations", { defaultValue: "Integrations" }), value: String((data.integration || []).length) },
                         { label: tr("common.currentVersion", { defaultValue: "Current Version" }), value: data.version },
-                        { label: tr("common.lastUpdated", { defaultValue: "Last Updated" }), value: data.lastUpdated ? new Date(data.lastUpdated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : tr("common.na", { defaultValue: "N/A" }) },
+                        { label: tr("common.lastUpdated", { defaultValue: "Last Updated" }), value: (data.lastUpdated || data.last_updated) ? new Date(data.lastUpdated || data.last_updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : tr("common.na", { defaultValue: "N/A" }) },
                         { label: tr("common.publisher", { defaultValue: "Publisher" }), value: data.publisher },
                       ].map(f => (
                         <div key={f.label} className={`flex justify-between py-2 border-b last:border-0 ${t.border}`}>
                           <span className={`text-xs ${t.textMuted}`}>{f.label}</span>
                           <span className={`text-xs font-medium ${t.textPrimary}`}>{f.value || tr("common.na", { defaultValue: "N/A" })}</span>
-                        </div>
+                             </div>
                       ))}
                     </div>
                     <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
@@ -438,17 +444,20 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                   <div className={`${t.cardBg} rounded-2xl border ${t.border} p-5`}>
                     <h3 className={`text-sm font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.costBreakdown", { defaultValue: "Cost Breakdown" })}</h3>
                     <div className="space-y-3">
-                      {Object.entries(data.roiAndValue?.pricing?.costBreakdown || {}).length > 0 ? Object.entries(data.roiAndValue.pricing.costBreakdown).map(([key, value]) => (
+                      {Object.entries(data.roiAndValue?.pricing?.costBreakdown || {}).length > 0 ? Object.entries(data.roiAndValue.pricing.costBreakdown).map(([key, value]) => {
+                      const formattedKey = key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1');
+                      const translatedKey = tr(`ppl.agentDetails.costBreakdownItems.${key}`, { defaultValue: formattedKey });
+                      return (
                         <div key={key}>
                           <div className="flex justify-between mb-1">
-                            <span className={`text-xs ${t.textMuted}`}>{key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1')}</span>
+                            <span className={`text-xs ${t.textMuted}`}>{translatedKey}</span>
                             <span className={`text-xs font-medium ${t.textPrimary}`}>{value}</span>
                           </div>
                           <div className={`h-1.5 rounded-full ${light ? "bg-[hsl(200_15%_92%)]" : "bg-[hsl(200_25%_15%)]"}`}>
                             <div className={`h-full rounded-full ${a.solidBg}`} style={{ width: value }} />
                           </div>
                         </div>
-                      )) : <span className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.noCostBreakdownAvailable", { defaultValue: "No cost breakdown available" })}</span>}
+                      )}) : <span className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.noCostBreakdownAvailable", { defaultValue: "No cost breakdown available" })}</span>}
                     </div>
                   </div>
                 </div>
@@ -565,7 +574,13 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
                       </thead>
                       <tbody>
                         {[
-                          { version: data.version, date: data.lastUpdated, status: "current", changes: "Improved fault detection accuracy by 12%", author: data.publisher },
+                          {
+                            version: data.version,
+                            date: data.lastUpdated || data.last_updated,
+                            status: "current",
+                            changes: tr("ppl.agentDetails.versionChanges.improvedFaultDetection", { defaultValue: "Improved fault detection accuracy by 12%" }),
+                            author: data.publisher,
+                          },
                         ].map((v, i) => (
                           <motion.tr key={v.version} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.08 }}
                             className={`border-b last:border-0 ${t.border}`}>
@@ -653,7 +668,59 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
 
             {/* Tools */}
             {activeSection === "tools" && (
-              (data.tools || []).length > 0 ? (
+              assetType === "plugin" && (data.plugin_structure || []).length > 0 ? (
+                <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
+                  <div className="p-6">
+                    <h2 className={`text-lg font-semibold ${t.textPrimary} mb-6`}>Plugin Structure</h2>
+                    <div className="space-y-3">
+                      {data.plugin_structure.map((component, idx) => {
+                        const componentIcons = {
+                          agents: Bot,
+                          commands: Wrench,
+                          hooks: Zap,
+                          skills: Lightbulb,
+                        };
+                        const ComponentIcon = componentIcons[component.component] || Wrench;
+
+                        return (
+                          <motion.div
+                            key={component.component}
+                            initial={{ opacity: 0, x: -12 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{ delay: idx * 0.08 }}
+                          >
+                            <div className={`border-l-4 ${a.border} pl-4 py-3`} style={{ borderLeftColor: a.solidBg }}>
+                              <div className="flex items-center gap-3 mb-3">
+                                <div className={`h-8 w-8 rounded-lg ${a.softBg} flex items-center justify-center`}>
+                                  <ComponentIcon className={`h-4 w-4 ${a.solidText}`} />
+                                </div>
+                                <div className="flex-1">
+                                  <p className={`text-sm font-semibold ${t.textPrimary} capitalize`}>{component.component}</p>
+                                  <p className={`text-xs ${t.textMuted}`}>{component.items.length} item{component.items.length !== 1 ? 's' : ''}</p>
+                                </div>
+                              </div>
+                              <div className={`ml-11 space-y-1.5 py-2 pl-3 rounded-lg ${light ? "bg-[hsl(200_15%_97%)]" : "bg-[hsl(200_25%_10%)]"}`}>
+                                {component.items.map((item, itemIdx) => (
+                                  <motion.div
+                                    key={item}
+                                    initial={{ opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    transition={{ delay: (idx * 0.08) + (itemIdx * 0.03) }}
+                                    className="flex items-center gap-2 text-xs"
+                                  >
+                                    <span className={`text-[8px] font-bold ${a.softText}`}>▸</span>
+                                    <span className={`${t.textSecondary} font-mono`}>{item}</span>
+                                  </motion.div>
+                                ))}
+                              </div>
+                            </div>
+                          </motion.div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              ) : (data.tools || []).length > 0 ? (
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} overflow-hidden`}>
                   <div className="p-6 pb-3">
 
@@ -686,8 +753,8 @@ export default function AgentDetailPanel({ agent, light, t, onBack, onRun }) {
               ) : (
                 <div className={`${t.cardBg} rounded-2xl border ${t.border} p-12 flex flex-col items-center justify-center`}>
                   <Wrench className={`h-10 w-10 ${t.textMuted} mb-3`} />
-                  <p className={`text-sm font-medium ${t.textPrimary} mb-1`}>No tools available</p>
-                  <p className={`text-xs ${t.textMuted}`}>Tools have not been provided for this MCP.</p>
+                  <p className={`text-sm font-medium ${t.textPrimary} mb-1`}>{assetType === "plugin" ? "No plugin structure available" : "No tools available"}</p>
+                  <p className={`text-xs ${t.textMuted}`}>{assetType === "plugin" ? "Plugin structure has not been provided for this asset." : "Tools have not been provided for this asset."}</p>
                 </div>
               )
             )}

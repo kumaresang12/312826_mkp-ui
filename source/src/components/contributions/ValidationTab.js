@@ -19,7 +19,6 @@ import { approveContribution, rejectContribution, needsChangesContribution, upda
 import { useSelector, useDispatch } from "react-redux";
 import { getContributionTypeLabel } from "@/data/contributions";
 import { AGENT_ADD_MANIFEST_TO_VECTOR_STORE, DEPLOYED_AGENT_UPDATE_APPROVE_STATUS, Manifest_Language_Translation, PACKAGED_AGENT_DEPLOYMENT, PACKAGED_AGENT_UPDATE_APPROVE_STATUS, PACKAGED_AGENT_UPDATE_PUBLISH_STATUS } from "../../helpers/GraphQL/Mutations";
-import { FETCH_AGENT_AUTHENTICATIONS } from "../../helpers/GraphQL/Queries";
 import { languageOptions } from "@/data/accenturePplAgents";
 import AgentChatCanvas1 from "@/components/ppl/AgentChatCanvas1";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
@@ -796,7 +795,10 @@ const mapValidationItemToRunAgent = (item) => {
     },
     fetchPolicy: "no-cache",
   });
-  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, {
+    fetchPolicy: "no-cache",
+    variables: { lang: selectedLanguage },
+  });
   const activeAssetTypeOptions = useMemo(() => {
     const rows = assetTypesResponse?.fetchAssetTypes?.data;
     const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
@@ -804,6 +806,7 @@ const mapValidationItemToRunAgent = (item) => {
       .filter((assetType) => assetType?.isEnabled === true)
       .map((assetType) => {
         const raw = String(assetType?.assetTypeName || "").trim();
+        const displayName = String(assetType?.display_name || assetType?.displayName || raw).trim();
         const normalized = raw.toLowerCase();
         const value =
           normalized === "agents" ? "agent"
@@ -811,7 +814,7 @@ const mapValidationItemToRunAgent = (item) => {
               : normalized === "skills" ? "skill"
                 : normalized === "dataproducts" || normalized === "data product" || normalized === "data products" ? "dataproduct"
                 : normalized;
-        const label = raw;
+        const label = displayName || raw;
         return { value, label };
       })
       .filter((option) => option.value && option.label);
@@ -822,6 +825,7 @@ const mapValidationItemToRunAgent = (item) => {
       departments: null,
       statuses: contributionStatuses,
       failureTypes: null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "agent",
@@ -831,6 +835,7 @@ const mapValidationItemToRunAgent = (item) => {
       mcpName: search || null,
       departments: null,
       statuses: mcpContributionStatuses,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
@@ -911,9 +916,6 @@ const mapValidationItemToRunAgent = (item) => {
   const [deployPackagedAgent, {loading:deployPackagedAgentLoading}] = useMutation(PACKAGED_AGENT_DEPLOYMENT);
   const [publishPackagedAgentContribution, {loading:publishPackagedAgentContributionLoading}] = useMutation(PACKAGED_AGENT_UPDATE_PUBLISH_STATUS);
   const [manifestLanguageTranslationMutation] = useMutation(Manifest_Language_Translation);
-  const {data: agentAuthenticationData, loading:  agentAuthenticationLoading, error: agentAuthenticationError} = useQuery(FETCH_AGENT_AUTHENTICATIONS, {
-    fetchPolicy: "no-cache",
-  });
   const [addAgentToVectorStore, {loading: addAgentToVectorStoreLoading}] = useMutation(AGENT_ADD_MANIFEST_TO_VECTOR_STORE);
   const shownContributionApiFailureToastsRef = useRef(new Set());
 
@@ -928,8 +930,6 @@ const mapValidationItemToRunAgent = (item) => {
       variant: "destructive",
     });
   };
-
-  const [agentAuthData, setAgentAuthData] = useState([]);
 
   useEffect(() => {
     const payload = countResponse?.fetchContributionCount;
@@ -1073,30 +1073,6 @@ const mapValidationItemToRunAgent = (item) => {
       );
     }
   }, [validatorStatusResponse, validatorStatusError, selectedAssetType]);
-
-  useEffect(() => {
-  if (agentAuthenticationLoading) return;
-
-  const response = agentAuthenticationData?.agentAuthentications;
-  if (agentAuthenticationError) {
-    toast({
-      title: tr("ppl.validation.toasts.authFetchFailedTitle", { defaultValue: "Unable to load data" }),
-      description: tr("ppl.validation.toasts.authFetchFailedDesc", { defaultValue: "Failed to fetch the agent authentications data." }),
-      variant: "destructive",
-    });
-    return;
-  }
-
-  if (Number(response?.statusCode) === 200) {
-    setAgentAuthData(response?.data || []);
-  } else if (response) {
-    toast({
-      title: tr("ppl.validation.toasts.authFetchFailedTitle", { defaultValue: "Unable to load data" }),
-      description: tr("ppl.validation.toasts.authFetchFailedDesc", { defaultValue: "Failed to fetch the agent authentications data." }),
-      variant: "destructive",
-    });
-  }
-}, [agentAuthenticationData, agentAuthenticationError, agentAuthenticationLoading, toast, tr]);
 
   const mappedReviewItems = useMemo(() => {
     return rawContributionRows.map((row, index) => {
@@ -1332,7 +1308,7 @@ const mapValidationItemToRunAgent = (item) => {
     if (selectedAssetType === "skill" || selectedAssetType === "mcp" || selectedAssetType === "plugin" || isDataProduct) return;
     const contributionId = String(item?.contributionId || "").trim();
     if (!contributionId) return;
-    fetchValidatorStatus({ variables: { contributionId } });
+    fetchValidatorStatus({ variables: { contributionId, lang:selectedLanguage} });
   };
 
   const handleDeploy = async (item, runtime) => {
@@ -1953,7 +1929,7 @@ const mapValidationItemToRunAgent = (item) => {
         }
         toast({
           title: tr("ppl.validation.deployedApprove.deployedAgentFullSuccessTitle", { defaultValue: "Successful" }),
-          description: String(vectorPayload?.statusMessage || publishPayload?.statusMessage || "").trim() || undefined,
+          description: tr("ppl.validation.deployedApprove.deployedAgentFullSuccessDesc", { defaultValue: "Success" }),
           variant: "default",
         });
         await refreshReviewPageData();
@@ -2506,20 +2482,6 @@ const mapValidationItemToRunAgent = (item) => {
       const namespace = String(item?.name ?? "").trim();
       const agentName = String(item?.name ?? item?.agentName ?? "").trim();
 
-      const matchedAuth = agentAuthData.find((data) => {
-        const sameType = normalizeValue(data?.agentType) === "packaged";
-        const sameAgentId =
-          Number(data?.agentId) > 0 &&
-          Number(item?.agentId) > 0 &&
-          Number(data?.agentId) === Number(item?.agentId);
-        const sameAgentName =
-          normalizeValue(data?.agentName) === normalizeValue(item?.name || item?.agentName);
-
-        return sameType && (sameAgentId || sameAgentName);
-      });
-
-      const authType = String(matchedAuth?.authType ?? "").trim();
-
       if (!repoUrl) {
         toast({
           title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
@@ -2563,17 +2525,6 @@ const mapValidationItemToRunAgent = (item) => {
         });
         return;
       }
-
-      if (!authType) {
-        toast({
-          title: tr("ppl.validation.toasts.activationFailed", { defaultValue: "Activation failed" }),
-          description: tr("ppl.validation.packagedDeploy.missingAuthType", {
-            defaultValue: "Authentication type is required to deploy.",
-          }),
-          variant: "destructive",
-        });
-        return;
-      }
       setActionLoading(true);
       setActivatingRowId(item?.id || null);
       setReviewItems((prev) =>
@@ -2597,7 +2548,6 @@ const mapValidationItemToRunAgent = (item) => {
               branch,
               namespace,
               agentName,
-              authType,
             } },
           });
         } catch {
