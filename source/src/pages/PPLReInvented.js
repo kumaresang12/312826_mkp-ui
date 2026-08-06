@@ -2246,7 +2246,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an asset" })}
                           </span>
                           <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
-                            {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add custom knowledge, skills, data products and plugins" })}
+                            {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add agents, MCPs, skills, data products and plugins" })}
                           </span>
                         </span>
                       </button>

@@ -325,7 +325,7 @@
         "title": "¿Quieres registrar agentes, MCPs, habilidades, productos de datos y plugins?",
         "subtitle": "El Marketplace permite la incorporación de agentes mediante múltiples modelos de registro, garantizando al mismo tiempo la alineación con los estándares de la industria para la orquestación de agentes.",
         "buttonTitle": "Registrar un activo",
-        "buttonBody": "Agrega conocimiento personalizado, habilidades, productos de datos y plugins"
+        "buttonBody": "Agrega agentes, MCPs, habilidades, productos de datos y plugins"
       },
       "footer": {
         "copyright": "© 2026 Accenture. Todos los derechos reservados."

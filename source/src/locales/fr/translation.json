@@ -325,7 +325,7 @@
         "title": "Vous souhaitez enregistrer des agents, des MCPs, des compétences, des produits de données et des plugins ?",
         "subtitle": "Le Marketplace permet l’intégration des agents via plusieurs modèles d’enregistrement tout en garantissant l’alignement avec les standards du secteur pour l’orchestration des agents.",
         "buttonTitle": "Enregistrer un actif",
-        "buttonBody": "Ajoutez des connaissances personnalisées, des compétences, des produits de données et des plugins"
+        "buttonBody": "Ajoutez des agents, des MCP, des compétences, des produits de données et des plugins"
       },
       "footer": {
         "copyright": "© 2026 Accenture. Tous droits réservés."

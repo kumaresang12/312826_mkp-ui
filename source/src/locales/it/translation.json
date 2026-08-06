@@ -324,7 +324,7 @@
         "title": "Vuoi registrare agenti, MCPs, competenze, prodotti dati e plugin?",
         "subtitle": "Il Marketplace consente l'onboarding degli agenti tramite diversi modelli di registrazione, garantendo al contempo l'allineamento agli standard di settore per l'orchestrazione degli agenti.",
         "buttonTitle": "Registra una risorsa",
-        "buttonBody": "Aggiungi conoscenza personalizzata, competenze, prodotti dati e plugin"
+        "buttonBody": "Aggiungi agenti, MCP, competenze, prodotti dati e plugin"
       },
       "footer": {
         "copyright": "© 2026 Accenture. Tutti i diritti riservati."
