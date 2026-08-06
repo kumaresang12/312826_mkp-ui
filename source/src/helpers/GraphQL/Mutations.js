@@ -211,8 +211,8 @@ mutation ReviewContribution(
 `;
 
 export const CLONE_AND_DOWNLOAD_REPO = gql`
-  mutation CloneAndDownloadRepo($skillName: String!, $branch: String) {
-    cloneAndDownloadRepo(skillName: $skillName, branch: $branch) {
+  mutation CloneAndDownloadRepo($skillName: String!, $branch: String, $assetType: String) {
+    cloneAndDownloadRepo(skillName: $skillName, branch: $branch, assetType: $assetType) {
       success
       fileContent
       filename
