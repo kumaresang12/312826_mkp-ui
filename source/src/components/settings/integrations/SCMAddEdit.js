@@ -89,7 +89,7 @@ export default function SCMAddEdit({ onClose, onSaved }) {
     if (scmType === "ADO" && !serviceAccountName.trim()) return false;
     if (scmType === "ADO" && !workspace.trim()) return false;
     return true;
-  }, [server, url, organization, token, scmType, serviceAccountName]);
+  }, [server, url, organization, token, scmType, serviceAccountName, workspace]);
 
   const isValidationSuccessful = useMemo(() => {
     const steps = Array.isArray(validationSteps) ? validationSteps : [];
@@ -252,8 +252,9 @@ export default function SCMAddEdit({ onClose, onSaved }) {
         if (runId !== validateRunIdRef.current) return;
 
         const connData = connRes?.data?.adoConnectionCheck;
+        const connDetails = toArray(connData?.details);
         const connFailed = !connData || Number(connData.statusCode) !== 200 ||
-          (connData.details || []).some((d) => normalizeStepStatus(d.status) === "failed");
+          connDetails.some((d) => normalizeStepStatus(d.status) === "failed");
 
         setValidationSteps((prev) =>
           prev.map((s) =>
@@ -267,7 +268,7 @@ export default function SCMAddEdit({ onClose, onSaved }) {
         if (runId !== validateRunIdRef.current) return;
 
         if (connFailed) {
-          const errMsg = (connData?.details || []).find((d) => normalizeStepStatus(d.status) === "failed")?.message
+          const errMsg = connDetails.find((d) => normalizeStepStatus(d.status) === "failed")?.message
             || "ADO connection check failed.";
           setValidationSteps((prev) => prev.map((s) => s.key === "connection" ? s : { ...s, status: "failed" }));
           setPopup({ open: true, type: "error", message: errMsg });
@@ -447,8 +448,7 @@ export default function SCMAddEdit({ onClose, onSaved }) {
           repo_url: trimmedUrl,
           organization: trimmedOrg,
           ...(scmType === "ADO"
-            ? { workspace: workspace.trim() }
-            : { mcp_name: server }),
+            && { workspace: workspace.trim(), mcp_name: server }),
         },
         secretData: scmType === "ADO"
           ? { service_account_name: serviceAccountName.trim(), token: trimmedToken }
@@ -552,8 +552,13 @@ export default function SCMAddEdit({ onClose, onSaved }) {
                 onChange={(e) => setScmType(e.target.value)}
                 disabled={isSaving}
               >
+                <option value="" disabled>
+                  {tr("settings.integrations.llm.placeholders.selectProvider", {
+                    defaultValue: "Select provider",
+                  })}
+                </option>
                 {SCM_TYPE_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
+                  <option key={opt.value} value={opt.value} disabled={url}>
                     {opt.label}
                   </option>
                 ))}
@@ -987,6 +992,11 @@ function parseValidateSCMConfResponse(resOrData) {
   })();
 
   return { validations, steps, message };
+}
+
+function toArray(value) {
+  if (Array.isArray(value)) return value;
+  return value ? [value] : [];
 }
 
 function normalizeStepKey(v, isAdo) {
