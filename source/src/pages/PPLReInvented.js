@@ -94,7 +94,7 @@ const assetTypeOptions = [
 const ASSET_TYPE_TAB_MAP = {
   1: { id: "agents", defaultLabel: "Agents" },
   2: { id: "mcps", defaultLabel: "MCPs" },
-  3: { id: "data_products", defaultLabel: "Data Products" },
+  3: { id: "data_products", defaultLabel: "Data" },
   4: { id: "skills", defaultLabel: "Skills" },
 };
 
@@ -698,6 +698,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
   const [featuredTab, setFeaturedTab] = useState("agents");
+  const [dataIntelligenceSubTab, setDataIntelligenceSubTab] = useState("data_products");
   const [assetType, setAssetType] = useState("agents");
   const [assetTypeMenuOpen, setAssetTypeMenuOpen] = useState(false);
   const [catalogSectionId, setCatalogSectionId] = useState(null);
@@ -881,7 +882,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         { id: "agents", assetTypeName: "Agents", status: "Active" },
         { id: "mcps", assetTypeName: "MCPs", status: "Active" },
         { id: "skills", assetTypeName: "Skills", status: "Upcoming" },
-        { id: "data_products", assetTypeName: "Data Products", status: "Active" },
+        { id: "data_products", assetTypeName: "Data", status: "Active" },
       ];
     }
 
@@ -1603,6 +1604,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   };
 
   const handleSidebarCatalogSelect = React.useCallback((nextFilter) => {
+    setFeaturedTab("data_products");
     setActiveFilters([]);
     setSidebarFilter({
       category: nextFilter?.category ?? null,
@@ -2001,6 +2003,35 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         );
                       })}
                     </div>
+
+                    {featuredTab === "data_products" && (
+                      <div className="mt-5 flex flex-wrap items-center justify-center gap-3 text-[12px]">
+                        {[
+                          { id: "benchmarks", label: "Benchmarks" },
+                          { id: "data_products", label: "Data Products" },
+                          { id: "ontology", label: "Ontology" },
+                          { id: "value_tree", label: "Value Tree & Process Map" },
+                        ].map((subTab) => {
+                          const isSubActive = dataIntelligenceSubTab === subTab.id;
+                          return (
+                            <button
+                              key={subTab.id}
+                              type="button"
+                              onClick={() => setDataIntelligenceSubTab(subTab.id)}
+                              className={[
+                                "rounded-full border px-4 py-1.5 text-[12px] transition-colors",
+                                isSubActive
+                                  ? "border-[hsl(186_54%_46%)] bg-[hsl(186_54%_46%)] text-white"
+                                  : `border-current ${landingTheme.tabInactive}`,
+                              ].join(" ")}
+                            >
+                              {subTab.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
                     {filterLabel && (
                       <div className={`mt-4 inline-flex items-center gap-3 rounded-full px-4 py-2 text-[12px] ${landingTheme.filterPill}`}>
                         <span>{filterLabel}</span>
@@ -2045,7 +2076,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     </div>
                   ) : (fetchMcpLoading || fetchSkillsLoading || fetchDataProductsLoading || SearcgAgentLoading) && featuredAssets.length === 0 ? (
                     <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>{tr("ppl.reinventedLanding.sections.loadingFeaturedAssets", { defaultValue: "Loading featured assets..." })}</div>
-                  ) : featuredAssets.length === 0 ? (
+                  ) : featuredAssets.length === 0 || (featuredTab === "data_products" && dataIntelligenceSubTab !== "data_products") ? (
                     <div className={`mt-12 rounded-[24px] border px-6 py-10 text-center text-sm ${landingTheme.emptyState}`}>
                       {tr("ppl.reinventedLanding.sections.noFeaturedAssets", { defaultValue: "No featured assets available for the selected view." })}
                     </div>
@@ -2067,7 +2098,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     </div>
                   )}
 
-                  {landingTotalPages > 1 && featuredAssets.length > 0 && (
+                  {landingTotalPages > 1 && featuredAssets.length > 0 && !(featuredTab === "data_products" && dataIntelligenceSubTab !== "data_products") && (
                     <div className="mt-12 flex justify-center">
                       <Pagination>
                         <PaginationContent className="gap-1">

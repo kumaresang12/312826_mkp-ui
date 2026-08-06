@@ -7,12 +7,40 @@ import {
   ChevronDown, ChevronRight, Info,
 } from "lucide-react";
 import { accent, usePPLTheme } from "./PPLThemeContext";
+import oneFinancialAutoLoanKycOntologyImage from "@/assets/valuetree/One Financial Auto Loan KYC/One Financial Auto Loan KYC.png";
 
 const _motion = motion;
+
+const ONTOLOGY_LEGEND = [
+  { label: "Core", color: "#8b5cf6" },
+  { label: "Parties", color: "#3b82f6" },
+  { label: "Loan", color: "#22c55e" },
+  { label: "Risk-Fraud", color: "#f97316" },
+  { label: "Governance", color: "#ec4899" },
+];
+
+function OntologyImage({ src, light, t }) {
+  return (
+    <div className={`rounded-2xl border ${t.border} overflow-hidden ${t.cardBg} p-4`}>
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        {ONTOLOGY_LEGEND.map((entry) => (
+          <span key={entry.label} className={`flex items-center gap-1.5 text-[11px] ${t.textSecondary}`}>
+            <span className="h-2.5 w-2.5 rounded-full" style={{ background: entry.color }} />
+            {entry.label}
+          </span>
+        ))}
+      </div>
+      <div className="mt-4 flex justify-center">
+        <img src={src} alt="Ontology" className="max-w-md w-full h-auto" />
+      </div>
+    </div>
+  );
+}
 
 const SECTIONS = [
   { id: "overview", label: "Overview", icon: Info },
   { id: "usecases", label: "Use Cases", icon: Users },
+  { id: "ontology", label: "Ontology", icon: Layers },
   { id: "dataelements", label: "Data Elements", icon: Database },
   { id: "dataquality", label: "Data Quality", icon: CheckCircle2 },
   { id: "lineage", label: "Lineage", icon: GitBranch },
@@ -39,6 +67,9 @@ export default function DataProductDetailPanel({ agent, light, t, onBack, manife
   const metrics = schema.metrics || [];
   const audience = data.audience || {};
   const usecases = audience.usecases || [];
+  const ontologyImage = (data.name || agent?.name) === "One Financial Auto Loan KYC"
+    ? oneFinancialAutoLoanKycOntologyImage
+    : (schema.ontologyImage || data.ontologyImage || null);
 
   const EmptyState = ({ icon: Icon, title, message }) => (
     <div className={`${t.cardBg} rounded-2xl border ${t.border} p-12 flex flex-col items-center justify-center`}>
@@ -176,6 +207,15 @@ export default function DataProductDetailPanel({ agent, light, t, onBack, manife
               </div>
             ) : (
               <EmptyState icon={Users} title="No use cases available" message="Use case information has not been provided for this data product." />
+            )
+          )}
+
+          {/* ─── Ontology ─── */}
+          {activeSection === "ontology" && (
+            ontologyImage ? (
+              <OntologyImage src={ontologyImage} light={light} t={t} />
+            ) : (
+              <EmptyState icon={Layers} title="No ontology information available" message="Ontology mapping has not been provided for this data product." />
             )
           )}
 
