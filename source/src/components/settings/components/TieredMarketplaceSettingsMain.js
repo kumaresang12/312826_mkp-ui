@@ -3,6 +3,7 @@
 // On-request defaults) + inline Manage assets drill-in. Mock data inline.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSelector } from 'react-redux';
+import { useLazyQuery,useMutation } from "@apollo/client/react";
 import {
   AlertTriangle, Bot, Building2, Check, CheckCircle2,
   ChevronDown, ChevronRight, Clock, CornerDownRight,
@@ -11,7 +12,8 @@ import {
   Plus, RefreshCw, Search, ShieldCheck, Wand2, X, Zap,
 } from 'lucide-react';
 import ManageAssets from './ManageAssets';
-
+import { VALIDATE_TENANT_DETAILS,FETCH_FEDERATED_TENANTS } from "../../../helpers/GraphQL/Queries";
+import {ADD_TENANT} from "../../../helpers/GraphQL/Mutations";
 const API_BASE = `${process.env.API_URL}`;
 const POLL_INTERVAL_MS = 1500;
 const POLL_TIMEOUT_MS = 60000;
@@ -158,23 +160,84 @@ const ONBOARD_CATS = [
   { n: 'IT', c: 48, ch: [{ n: 'Integration', c: 48, ch: [{ n: 'API gateway', c: 20, ch: [] }] }] },
 ];
 
-const TENANTS = [
-  { id: 'sap', name: 'SAP', abbr: 'SA', color: '#1672be', bg: 'rgba(22,114,190,.15)', on: true, sync: 'ok', status: 'Live · synced 2 min ago', assets: 842, cats: 14, types: { agent: 410, mcp: 180, skill: 212, workflow: 40 }, ep: 'mcp.sap.rai.io/catalog', auth: 'OIDC · Keycloak' },
-  { id: 'oracle', name: 'Oracle', abbr: 'OR', color: '#c74523', bg: 'rgba(199,69,35,.15)', on: true, sync: 'ok', status: 'Live · synced 5 min ago', assets: 613, cats: 11, types: { agent: 300, mcp: 120, skill: 150, workflow: 43 }, ep: 'mcp.oracle.rai.io/catalog', auth: 'OAuth2 client-cred' },
-  { id: 'pega', name: 'Pega', abbr: 'PE', color: '#0077a3', bg: 'rgba(0,119,163,.15)', on: true, sync: 'warn', status: 'Sync lag · 2 h ago', assets: 274, cats: 7, types: { agent: 160, mcp: 60, skill: 54, workflow: 0 }, ep: 'mcp.pega.rai.io/catalog', auth: 'OIDC · Keycloak' },
-  { id: 'sfdc', name: 'Salesforce', abbr: 'SF', color: '#0a4caa', bg: 'rgba(10,76,170,.15)', on: false, sync: 'off', status: 'Disabled', assets: 0, cats: 0, types: { agent: 0, mcp: 0, skill: 0, workflow: 0 }, ep: 'mcp.sfdc.rai.io/catalog', auth: 'OAuth2 client-cred' },
-  { id: 'acc', name: 'Accenture', abbr: 'AC', color: '#a100ff', bg: 'rgba(161,0,255,.15)', on: true, sync: 'ok', status: 'Live · synced 1 min ago', assets: 531, cats: 12, types: { agent: 250, mcp: 110, skill: 141, workflow: 30 }, ep: 'mcp.acc.rai.io/catalog', auth: 'OIDC · Keycloak' },
-  { id: 'ibm', name: 'IBM', abbr: 'IB', color: '#1f70c1', bg: 'rgba(31,112,193,.15)', on: true, sync: 'err', status: 'Auth expired · reconnect', assets: 0, cats: 0, types: { agent: 0, mcp: 0, skill: 0, workflow: 0 }, ep: 'mcp.ibm.rai.io/catalog', auth: 'OIDC · Keycloak' },
-];
+// const TENANTS = [
+//   { id: 'sap', name: 'SAP', abbr: 'SA', color: '#1672be', bg: 'rgba(22,114,190,.15)', on: true, sync: 'ok', status: 'Live · synced 2 min ago', assets: 842, cats: 14, types: { agent: 410, mcp: 180, skill: 212, workflow: 40 }, ep: 'mcp.sap.rai.io/catalog', auth: 'OIDC · Keycloak' },
+//   { id: 'oracle', name: 'Oracle', abbr: 'OR', color: '#c74523', bg: 'rgba(199,69,35,.15)', on: true, sync: 'ok', status: 'Live · synced 5 min ago', assets: 613, cats: 11, types: { agent: 300, mcp: 120, skill: 150, workflow: 43 }, ep: 'mcp.oracle.rai.io/catalog', auth: 'OAuth2 client-cred' },
+//   { id: 'pega', name: 'Pega', abbr: 'PE', color: '#0077a3', bg: 'rgba(0,119,163,.15)', on: true, sync: 'warn', status: 'Sync lag · 2 h ago', assets: 274, cats: 7, types: { agent: 160, mcp: 60, skill: 54, workflow: 0 }, ep: 'mcp.pega.rai.io/catalog', auth: 'OIDC · Keycloak' },
+//   { id: 'sfdc', name: 'Salesforce', abbr: 'SF', color: '#0a4caa', bg: 'rgba(10,76,170,.15)', on: false, sync: 'off', status: 'Disabled', assets: 0, cats: 0, types: { agent: 0, mcp: 0, skill: 0, workflow: 0 }, ep: 'mcp.sfdc.rai.io/catalog', auth: 'OAuth2 client-cred' },
+//   { id: 'acc', name: 'Accenture', abbr: 'AC', color: '#a100ff', bg: 'rgba(161,0,255,.15)', on: true, sync: 'ok', status: 'Live · synced 1 min ago', assets: 531, cats: 12, types: { agent: 250, mcp: 110, skill: 141, workflow: 30 }, ep: 'mcp.acc.rai.io/catalog', auth: 'OIDC · Keycloak' },
+//   { id: 'ibm', name: 'IBM', abbr: 'IB', color: '#1f70c1', bg: 'rgba(31,112,193,.15)', on: true, sync: 'err', status: 'Auth expired · reconnect', assets: 0, cats: 0, types: { agent: 0, mcp: 0, skill: 0, workflow: 0 }, ep: 'mcp.ibm.rai.io/catalog', auth: 'OIDC · Keycloak' },
+// ];
 
 export default function TieredMarketplaceSettingsMain() {
-  const [tenants, setTenants] = useState(TENANTS);
-  const [sel, setSel] = useState('sap');
+
+  const [sel, setSel] = useState(null);
   const [filter, setFilter] = useState('all');
   const [q, setQ] = useState('');
   const [managing, setManaging] = useState(null);
-  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);  
   const userId = useSelector((state) => state.UserReducer?.enterpriseId ?? '');
+
+  const [fetchTenantsQuery, { data: tenantResponse, loading: tenantLoading, error: tenantError, refetch: refetchTenants }] = useLazyQuery(FETCH_FEDERATED_TENANTS, {
+  fetchPolicy: "network-only",
+});
+
+  useEffect(() => {
+  fetchTenantsQuery();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, []);
+
+  const tenants = useMemo(() => {
+  const apiTenants =
+    tenantResponse?.fetchFederatedTenants?.data ?? [];
+
+  return apiTenants.map((tenant, index) => ({
+    id: tenant.federatedTenantId,
+
+    name: tenant.federatedTenantName,
+
+    abbr: tenant.federatedTenantName
+      .substring(0, 2)
+      .toUpperCase(),
+
+    color: [
+      "#1672be",
+      "#c74523",
+      "#0077a3",
+      "#0a4caa",
+      "#a100ff",
+      "#1f70c1",
+    ][index % 6],
+
+    bg: [
+      "rgba(22,114,190,.15)",
+      "rgba(199,69,35,.15)",
+      "rgba(0,119,163,.15)",
+      "rgba(10,76,170,.15)",
+      "rgba(161,0,255,.15)",
+      "rgba(31,112,193,.15)",
+    ][index % 6],
+
+    on: tenant.isActive,
+
+    assets: tenant.assetCount,
+
+    ep: tenant.mcpEndpoint,
+
+    sync: tenant.isActive ? "ok" : "off",
+
+    status: tenant.isActive ? `${tenant.assetCount} assets` : "Disabled",
+
+    cats: 0,
+
+    types: {
+      agent: 0,
+      mcp: 0,
+      skill: 0,
+      workflow: 0,
+    },
+  }));
+}, [tenantResponse]);
 
   const selected = tenants.find((t) => t.id === sel) ?? tenants[0];
   const visible = tenants.filter((t) => {
@@ -184,14 +247,37 @@ export default function TieredMarketplaceSettingsMain() {
     if (filter === 'off') return !t.on;
     return true;
   });
+  // const summary = useMemo(() => ({
+  //   connected: tenants.filter((t) => t.on).length, total: tenants.length,
+  //   assets: tenants.filter((t) => t.on).reduce((s, t) => s + t.assets, 0),
+  //   live: tenants.filter((t) => t.on && t.sync === 'ok').length,
+  //   enabled: tenants.filter((t) => t.on).length,
+  //   attention: tenants.filter((t) => t.on && (t.sync === 'warn' || t.sync === 'err')).length,
+  // }), [tenants]);
+
   const summary = useMemo(() => ({
-    connected: tenants.filter((t) => t.on).length, total: tenants.length,
-    assets: tenants.filter((t) => t.on).reduce((s, t) => s + t.assets, 0),
-    live: tenants.filter((t) => t.on && t.sync === 'ok').length,
-    enabled: tenants.filter((t) => t.on).length,
-    attention: tenants.filter((t) => t.on && (t.sync === 'warn' || t.sync === 'err')).length,
-  }), [tenants]);
+  connected: tenants.filter(t => t.on).length,
+
+  total: tenants.length,
+
+  assets: tenants.reduce(
+    (sum, t) => sum + (t.assets || 0),
+    0
+  ),
+
+  live: 0,
+
+  enabled: tenants.filter(t => t.on).length,
+
+  attention: 0,
+}), [tenants]);
   const toggle = (id, on) => setTenants((xs) => xs.map((t) => t.id === id ? { ...t, on, sync: on ? t.sync : 'off', assets: on ? t.assets : 0 } : t));
+
+  useEffect(() => {
+  if (!sel && tenants.length) {
+    setSel(tenants[0].id);
+  }
+}, [tenants, sel]);
 
   //if (managing) return <ManageAssets tenantName={managing.name} onBack={() => setManaging(null)} />;
 
@@ -213,8 +299,8 @@ export default function TieredMarketplaceSettingsMain() {
       <div className="tiles">
         <Tile l="Tenants" Icon={Building2} n={`${summary.connected}`} s={`/ ${summary.total} connected`} />
         <Tile l="Total assets" Icon={Package} n={summary.assets.toLocaleString()} />
-        <Tile l="Live MCP sessions" Icon={PlugZap} n={`${summary.live}`} s={`/ ${summary.enabled}`} />
-        <Tile l="Needs attention" Icon={AlertTriangle} n={`${summary.attention}`} warn />
+        <Tile l="Live MCP sessions" Icon={PlugZap} n="—" muted />
+        <Tile l="Needs attention" Icon={AlertTriangle} n="—" muted />
       </div>
       {managing ? (
   <div
@@ -272,7 +358,7 @@ export default function TieredMarketplaceSettingsMain() {
         {visible.map((t) => (
           <div
             key={t.id}
-            className={`trow ${selected.id === t.id ? "sel" : ""}`}
+            className={`trow ${selected?.id === t.id ? "sel" : ""}`}
             onClick={() => setSel(t.id)}
           >
             <div
@@ -292,24 +378,24 @@ export default function TieredMarketplaceSettingsMain() {
                 <span className={`sdot ${t.sync}`} />
 
                 {t.on
-                  ? t.assets
                     ? `${t.assets} assets`
-                    : t.status
-                  : "Disabled"}
+                    : "Disabled"}
               </div>
             </div>
 
-            <Toggle
-              on={t.on}
-              onChange={(value) => toggle(t.id, value)}
-            />
-          </div>
+              <Toggle on={t.on}onChange={() => {}} /> </div>
         ))}
       </div>
     </div>
+    
 
     <div className="detail">
-      {selected.on ? (
+      {!selected ? (
+        <div className="empty">
+          <Loader2 size={32} style={{ opacity: 0.4 }} />
+          <span>{tenantLoading ? 'Loading tenants…' : 'No tenants configured.'}</span>
+        </div>
+      ) : selected.on ? (
         <Detail
           t={selected}
           onManage={() => setManaging(selected)}
@@ -330,13 +416,15 @@ export default function TieredMarketplaceSettingsMain() {
     </div>
   </div>
 )}
-      {wizardOpen && <Wizard userId={userId} onClose={() => setWizardOpen(false)} />}
+      {wizardOpen && <Wizard userId={userId} onClose={() => setWizardOpen(false)} onSuccess={() => refetchTenants ? refetchTenants() : fetchTenantsQuery()} />}
     </div>
   );
 }
 
-function Tile({ l, Icon, n, s, warn }) {
-  return <div className="tile"><div className="l"><Icon size={13} style={warn ? { color: 'var(--text-warning)' } : undefined} />{l}</div><div className="n">{n} {s && <small>{s}</small>}</div></div>;
+
+
+function Tile({ l, Icon, n, s, warn, muted }) {
+  return <div className="tile"><div className="l"><Icon size={13} style={warn ? { color: 'var(--text-warning)' } : muted ? { color: 'var(--text-muted)' } : undefined} />{l}</div><div className="n" style={muted ? { color: 'var(--text-muted)' } : undefined}>{n} {s && <small>{s}</small>}</div></div>;
 }
 function Toggle({ on, onChange }) {
   return <label className="tog" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} /><span className={`tk ${on ? 'on' : ''}`} /><span className={`th ${on ? 'on' : ''}`} /></label>;
@@ -398,9 +486,10 @@ function CatNodeRow({ node, depth }) {
   );
 }
 
-function Wizard({ userId, onClose }) {
+function Wizard({ userId, onClose, onSuccess }) {
   const [step, setStep] = useState(0);
   const [authed, setAuthed] = useState(false);
+  const [newTenantId, setNewTenantId] = useState(null);
   const [trust, setTrust] = useState('review');
   const [schedule, setSchedule] = useState('ondemand');
   const [taxonomy, setTaxonomy] = useState('root');
@@ -422,18 +511,24 @@ function Wizard({ userId, onClose }) {
     if (popupWatchRef.current) { clearTimeout(popupWatchRef.current); popupWatchRef.current = null; }
   };
 
+  const [validateTenantDetailsQuery] = useLazyQuery(
+  VALIDATE_TENANT_DETAILS,{fetchPolicy: "network-only",});
+
+  const [addTenantMutation] = useMutation(ADD_TENANT);
+
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { return () => clearAllTimers(); }, []);
 
   useEffect(() => {
-    setAuthed(false);
-    setAuthStatus('idle');
-    setAuthError('');
-    clearAllTimers();
+  setAuthed(false);
+  setAuthStatus("idle");
+  setAuthError("");
+  clearAllTimers();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [serverUrl]);
+}, [tenantName, serverUrl]);
 
-  const handleClose = () => { clearAllTimers(); onClose(); };
+  const handleClose = () => { clearAllTimers(); if (authed) { onSuccess?.(); } onClose(); };
 
   const fetchConnectionStatus = async () => {
     const params = new URLSearchParams({ user_id: userId, server_url: serverUrl });
@@ -493,7 +588,16 @@ function Wizard({ userId, onClose }) {
   };
 
  const handleAuthenticate = async () => {
-  if (!serverUrl.trim()) {
+  const trimmedTenantName = tenantName.trim();
+  const trimmedServerUrl = serverUrl.trim();
+
+  if (!trimmedTenantName) {
+    setAuthStatus("error");
+    setAuthError("Tenant name is required.");
+    return;
+  }
+
+  if (!trimmedServerUrl) {
     setAuthStatus("error");
     setAuthError("Catalog MCP endpoint is required.");
     return;
@@ -507,62 +611,138 @@ function Wizard({ userId, onClose }) {
 
   if (authStatus === "connecting") return;
 
-    clearAllTimers();
+  clearAllTimers();
 
-    const popupWidth = 520;
-const popupHeight = 680;
+  const popupWidth = 520;
+  const popupHeight = 680;
 
-const popup = window.open(
-  "",
-  "mcp_oauth",
-  `width=${popupWidth},
-   height=${popupHeight},
-   left=${window.screenX + (window.outerWidth - popupWidth) / 2},
-   top=${window.screenY + (window.outerHeight - popupHeight) / 2},
-   resizable=yes,
-   scrollbars=yes`
-);
+  const popup = window.open(
+    "",
+    "mcp_oauth",
+    `width=${popupWidth},
+     height=${popupHeight},
+     left=${window.screenX + (window.outerWidth - popupWidth) / 2},
+     top=${window.screenY + (window.outerHeight - popupHeight) / 2},
+     resizable=yes,
+     scrollbars=yes`
+  );
 
-    if (!popup) {
-      setAuthStatus('error');
-      setAuthError('Popup blocked. Please allow popups for this site and try again.');
+  if (!popup) {
+    setAuthStatus("error");
+    setAuthError(
+      "Popup blocked. Please allow popups for this site and try again."
+    );
+    return;
+  }
+
+  setAuthStatus("connecting");
+  setAuthError("");
+  setAuthed(false);
+
+  try {
+    // Step 1: Validate tenant details.
+    const validationResponse = await validateTenantDetailsQuery({
+      variables: {
+        tenantName: trimmedTenantName,
+        mcpEndpoint: trimmedServerUrl,
+      },
+    });
+
+    const validationResult =
+      validationResponse?.data?.validateTenantDetails;
+
+    if (!validationResult) {
+      popup.close();
+      setAuthStatus("error");
+      setAuthError("Unable to validate tenant details.");
       return;
     }
 
-    setAuthStatus('connecting');
-    setAuthError('');
-    setAuthed(false);
-
-    try {
-      const response = await fetch(`${API_BASE}/mcpconnect`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          server_url: serverUrl,
-          user_id: userId,
-          //...(scopes.trim() ? { scopes: scopes.trim() } : {}),
-        }),
-      });
-
-      const body = await response.json();
-      console.debug('[MCP] connect response', body);
-
-      if (!response.ok || body.status_code !== 200 || !body.data) {
-        popup.close();
-        setAuthStatus('error');
-        setAuthError(body.status_message || 'Failed to initiate connection.');
-        return;
-      }
-
-      popup.location.href = body.data;
-      startPolling(popup);
-    } catch (error) {
+    if (Number(validationResult.statusCode) !== 200) {
       popup.close();
-      clearAllTimers();
-      setAuthStatus('error');
-      setAuthError(error?.message || 'Network error while connecting.');
+      setAuthStatus("error");
+      setAuthError(
+        validationResult.statusMessage ||
+          "Tenant details validation failed."
+      );
+      return;
     }
-  };
+
+    // Step 2: Add the tenant.
+    const addTenantResponse = await addTenantMutation({
+      variables: {
+        federatedTenantName: trimmedTenantName,
+        mcpEndpoint: trimmedServerUrl,
+      },
+    });
+
+    const addTenantResult =
+      addTenantResponse?.data?.addTenant;
+
+    if (!addTenantResult) {
+      popup.close();
+      setAuthStatus("error");
+      setAuthError("Unable to add tenant.");
+      return;
+    }
+
+    if (Number(addTenantResult.statusCode) !== 200) {
+      popup.close();
+      setAuthStatus("error");
+      setAuthError(
+        addTenantResult.statusMessage ||
+          "Failed to add tenant."
+      );
+      return;
+    }
+
+    setNewTenantId(addTenantResult.data?.federatedTenantId ?? null);
+    console.debug(
+      "[Tenant] added successfully",
+      addTenantResult.data
+    );
+
+    // Step 3: Start endpoint authentication.
+    const response = await fetch(`${API_BASE}/mcpendpoint`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        server_url: trimmedServerUrl,
+        user_id: userId,
+      }),
+    });
+
+    const body = await response.json();
+
+    if (!response.ok || body.status_code !== 200 || !body.data) {
+      popup.close();
+      setAuthStatus("error");
+      setAuthError(
+        body.status_message ||
+          "Failed to initiate authentication."
+      );
+      return;
+    }
+
+    popup.location.href = body.data;
+    startPolling(popup);
+  } catch (error) {
+    if (!popup.closed) {
+      popup.close();
+    }
+
+    clearAllTimers();
+    setAuthStatus("error");
+    setAuthError(
+      error?.graphQLErrors?.[0]?.message ||
+        error?.networkError?.message ||
+        error?.message ||
+        "Unable to validate, add, or authenticate the tenant."
+    );
+  }
+};
 
   const next = () => setStep((s) => Math.min(s + 1, STEPS.length));
   const back = () => (step === 0 || step === STEPS.length ? handleClose() : setStep((s) => s - 1));
@@ -572,6 +752,7 @@ const popup = window.open(
       !serverUrl.trim() ||
       !authed)) ||
   authStatus === "connecting";
+
 
   return (
     <div className="ov" onClick={handleClose}>
@@ -774,9 +955,9 @@ const popup = window.open(
                 </div>
               ))}
             </div>
-            <div style={{ marginTop: 10, padding: '9px 11px', background: 'var(--surface-1)', borderRadius: 8, display: 'flex', gap: 7, fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.5, alignItems: 'flex-start' }}>
+            {/* <div style={{ marginTop: 10, padding: '9px 11px', background: 'var(--surface-1)', borderRadius: 8, display: 'flex', gap: 7, fontSize: 10, color: 'var(--text-secondary)', lineHeight: 1.5, alignItems: 'flex-start' }}>
               <ShieldCheck size={13} style={{ color: 'var(--text-accent)', flexShrink: 0, marginTop: 1 }} /><span>We store only metadata + a re-generated embedding. Asset code, secrets, and runtime data stay at the tenant.</span>
-            </div>
+            </div> */}
           </>}
           {step === 4 && <div className="done"><CheckCircle2 size={38} style={{ color: 'var(--text-success)', margin: '0 auto' }} /><div className="at" style={{ fontSize: 14, marginTop: 10 }}>Tenant onboarded</div><div className="as">356 assets indexed. Trust tier: Review first · Sync: On request.</div></div>}
         </div>

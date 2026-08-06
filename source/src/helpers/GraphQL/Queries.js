@@ -973,3 +973,39 @@ query GetTenantTree ($tenantCode: String!, $includeEntities: Boolean!) {
         }
     }
 }`;
+
+
+export const VALIDATE_TENANT_DETAILS = gql`
+  query ValidateTenantDetails(
+    $tenantName: String!
+    $mcpEndpoint: String!
+  ) {
+    validateTenantDetails(
+      tenantName: $tenantName
+      mcpEndpoint: $mcpEndpoint
+    ) {
+      statusCode
+      statusMessage
+    }
+  }
+`;
+
+
+export const FETCH_FEDERATED_TENANTS = gql`
+  query FetchFederatedTenants {
+    fetchFederatedTenants {
+      statusCode
+      statusMessage
+      data {
+        federatedTenantId
+        federatedTenantName
+        description
+        isActive
+        createdAt
+        updatedAt
+        mcpEndpoint
+        assetCount
+      }
+    }
+  }
+`;

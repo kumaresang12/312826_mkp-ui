@@ -1172,3 +1172,23 @@ export const ACTIVATE_DATA_PRODUCT_CONTRIBUTION = gql`
     }
 }
 `
+
+export const ADD_TENANT = gql`
+  mutation AddTenant(
+    $federatedTenantName: String!
+    $mcpEndpoint: String!
+  ) {
+    addTenant(
+      federatedTenantName: $federatedTenantName
+      mcpEndpoint: $mcpEndpoint
+    ) {
+      statusCode
+      statusMessage
+      data {
+        federatedTenantId
+        federatedTenantName
+        mcpEndpoint
+      }
+    }
+  }
+`;
