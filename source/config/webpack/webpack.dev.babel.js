@@ -52,8 +52,6 @@ module.exports = {
       CORS_ORIGINS: "###CORS_ORIGINS###",
       AUTH_BASE_PATH: "###AUTH_BASE_PATH###",
       RUN_AGENT_ENDPOINT: "###RUN_AGENT_ENDPOINT###"
-
-
     }),
     new webpack.HotModuleReplacementPlugin(),
     new ESLintPlugin({
