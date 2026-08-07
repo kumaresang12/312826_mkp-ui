@@ -186,8 +186,12 @@ const pluginContributionModeMeta = [
 const FORM_TABS = ['technical', 'basic', 'roi', 'validation', 'catalog-policy', 'source', 'runtime'];
 const SKILL_FORM_TABS = ["technical", "basic", "source"];
 const PLUGIN_FORM_TABS = ["technical", "basic", "source", "catalog-policy", "validation"];
+const getSourceFlowRouteSegment = (assetType) => (assetType === "plugin" ? "platformspecific" : "sourcecode");
 const AUDIENCE_OPTIONS = ["Internal", "Consumer-Facing"];
 const CAPABILITY_MAX_LENGTH = 50;
+const BASIC_NAME_MAX_LENGTH = 50;
+const PLUGIN_DESCRIPTION_MIN_WORDS = 300;
+const BASIC_NAME_ALLOWED_PATTERN = /^[A-Za-z0-9-]+(?:[ _-][A-Za-z0-9-]+)*$/;
 const INITIAL_BASIC_INFO = {
   name: "",
   version: "",
@@ -233,6 +237,27 @@ const getCapabilityLengthError = (capabilities, tr) => {
   return tr("ppl.registerActivate.basic.errors.capabilityMaxLength", {
     defaultValue: "Each capability must be 50 characters or less.",
   });
+};
+const countWords = (value) =>
+  String(value || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean).length;
+const getBasicNamePatternError = (nameValue, tr, assetLabel) => {
+  const normalizedName = String(nameValue || "").trim();
+  if (!normalizedName) return "";
+  if (normalizedName.length > BASIC_NAME_MAX_LENGTH) {
+    return tr("ppl.registerActivate.basic.errors.nameMaxLength", {
+      defaultValue: `${assetLabel} must be 50 characters or less.`,
+    });
+  }
+  if (!BASIC_NAME_ALLOWED_PATTERN.test(normalizedName)) {
+    return tr("ppl.registerActivate.basic.errors.namePattern", {
+      defaultValue:
+        `${assetLabel} can include only letters, numbers, underscores, and hyphens, with a single space, underscore, or hyphen between words.`,
+    });
+  }
+  return "";
 };
 const withRequiredAsterisk = (label, required = true) => {
   const text = String(label || "").trimEnd();
@@ -708,8 +733,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const contributeBasePath = `${baseRoute}/register`;
   const normalizedPath = location.pathname.replace(/\/+$/, "");
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
-  const validationRouteMatch = normalizedPath.match(/\/asset\/(agent|skill|plugin)\/catalog\/sourcecode\/validation:(.+)$/);
-  const packageRouteMatch = normalizedPath.match(/\/asset\/(agent|skill|plugin)\/catalog\/sourcecode\/package:(.+)$/);
+  const validationRouteMatch = normalizedPath.match(/\/asset\/(agent|skill|plugin)\/catalog\/(?:sourcecode|platformspecific)\/validation:(.+)$/);
+  const packageRouteMatch = normalizedPath.match(/\/asset\/(agent|skill|plugin)\/catalog\/(?:sourcecode|platformspecific)\/package:(.+)$/);
   const encodedResumeValidateStateFromPath = String(searchParams.get("resumeValidate") || "").trim();
   const encryptedContributionIdFromPath = validationRouteMatch?.[2] ? decodeURIComponent(validationRouteMatch[2]) : "";
   const encryptedContributionIdFromPackagePath = packageRouteMatch?.[2] ? decodeURIComponent(packageRouteMatch[2]) : "";
@@ -724,6 +749,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       : normalizedPath.endsWith("/asset/agent/catalog/sourcecode") ||
         normalizedPath.endsWith("/asset/skill/catalog/sourcecode") ||
         normalizedPath.endsWith("/asset/plugin/catalog/sourcecode") ||
+        normalizedPath.endsWith("/asset/plugin/catalog/platformspecific") ||
         normalizedPath.endsWith("/asset/agent/catalog/packagedagent") ||
         normalizedPath.endsWith("/asset/agent/catalog/deployed") ||
         normalizedPath.endsWith("/asset/skill/catalog/deployed") ||
@@ -746,7 +772,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     return null;
   }, [normalizedPath, routeAssetTypeFromSourceFlow]);
   const sourceLikeAssetType = selectedAssetType === "skill" ? "skill" : selectedAssetType === "plugin" ? "plugin" : "agent";
+  const sourceFlowPathSegment = getSourceFlowRouteSegment(sourceLikeAssetType);
   const isSkillSourceFlow = selectedAssetType === "skill" && selectedMode === "sourcecode";
+  const isSkillDeployedFlow = selectedAssetType === "skill" && selectedMode === "deployed";
+  const isDeployedMcpFlow = selectedAssetType === "mcp" && selectedMode === "deployedmcp";
   const isPluginSourceFlow = selectedAssetType === "plugin" && selectedMode === "sourcecode";
   const selectedSourceManifestTemplate = selectedAssetType === "dataproduct"
     ? dataproductManifestTemplate
@@ -1618,7 +1647,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
             description: tr("ppl.registerActivate.skillModes.deployed.description", {
               defaultValue: "Register an existing deployed Skill with endpoint validation",
             }),
-            enabled: true,
+            enabled: false,
           };
         }
         return {
@@ -1660,7 +1689,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   }, [contributeBasePath, normalizedPath]);
 
   useEffect(() => {
-    if (normalizedPath.includes("/sourcecode/validation:") || normalizedPath.includes("/sourcecode/package:") || normalizedPath.endsWith("/sourcecode")) {
+    if (
+      normalizedPath.includes("/sourcecode/validation:") ||
+      normalizedPath.includes("/platformspecific/validation:") ||
+      normalizedPath.includes("/sourcecode/package:") ||
+      normalizedPath.includes("/platformspecific/package:") ||
+      normalizedPath.endsWith("/sourcecode") ||
+      normalizedPath.endsWith("/platformspecific")
+    ) {
       setSelectedMode("sourcecode");
     }
     else if (normalizedPath.endsWith("/packagedagent")) setSelectedMode("packagedagent");
@@ -2457,7 +2493,9 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     setValidationComplete(false);
     setIsSourceContributionSaved(false);
     setIsRuntimePackageMode(false);
-    navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog/${mode.id}`);
+    const routeModeId =
+      mode.id === "sourcecode" ? getSourceFlowRouteSegment(selectedAssetType || "agent") : mode.id;
+    navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}/catalog/${routeModeId}`);
   };
   const isSubsetOfTemplate = (templateObj, dataObj) => {
     if (Array.isArray(dataObj)) {
@@ -3008,9 +3046,24 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   };
   const validateBasicTab = () => {
     const errors = {};
+    const isMcpAsset = selectedAssetType === "mcp";
+    const shouldValidateCommonNamePattern =
+      isPluginSourceFlow || isSkillSourceFlow || isSkillDeployedFlow || isDeployedMcpFlow || isMcpAsset;
+    const basicNameAssetLabel = isPluginSourceFlow
+      ? tr("ppl.registerActivate.plugin.basic.name", { defaultValue: "Plugin Name" })
+      : isSkillSourceFlow || isSkillDeployedFlow
+        ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
+        : isDeployedMcpFlow || isMcpAsset
+          ? tr("ppl.registerActivate.mcp.basic.name", { defaultValue: "MCP Name" })
+        : tr("ppl.registerActivate.basic.agentName", { defaultValue: "Agent Name" });
     if (isPluginSourceFlow) {
       if (!basicInfo.name.trim()) {
         errors.name = tr("ppl.registerActivate.plugin.basic.errors.nameRequired", { defaultValue: "Plugin Name is required." });
+      } else if (shouldValidateCommonNamePattern) {
+        const pluginNamePatternError = getBasicNamePatternError(basicInfo.name, tr, basicNameAssetLabel);
+        if (pluginNamePatternError) {
+          errors.name = pluginNamePatternError;
+        }
       }
       if (!basicInfo.version.trim()) {
         errors.version = tr("ppl.registerActivate.basic.errors.versionRequired", { defaultValue: "Version is required." });
@@ -3019,6 +3072,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       }
       if (!basicInfo.description.trim()) {
         errors.description = tr("ppl.registerActivate.basic.errors.descriptionRequired", { defaultValue: "Description is required." });
+      } else if (countWords(basicInfo.description) < PLUGIN_DESCRIPTION_MIN_WORDS) {
+        errors.description = tr("ppl.registerActivate.plugin.basic.errors.descriptionMinWords", {
+          defaultValue: "Description must be at least 300 words.",
+        });
       }
       if (!String(basicInfo.platform || "").trim()) {
         errors.platform = tr("ppl.registerActivate.plugin.basic.errors.platformRequired", { defaultValue: "Platform is required." });
@@ -3050,7 +3107,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     if (!basicInfo.name.trim()) {
       errors.name = isSkillSourceFlow
         ? tr("ppl.registerActivate.skill.basic.errors.nameRequired", { defaultValue: "Skill Name is required." })
+        : isDeployedMcpFlow || isMcpAsset
+          ? tr("ppl.registerActivate.mcp.basic.errors.nameRequired", { defaultValue: "MCP Name is required." })
         : tr("ppl.registerActivate.basic.errors.nameRequired", { defaultValue: "Agent Name is required." });
+    } else if (shouldValidateCommonNamePattern) {
+      const commonNamePatternError = getBasicNamePatternError(basicInfo.name, tr, basicNameAssetLabel);
+      if (commonNamePatternError) {
+        errors.name = commonNamePatternError;
+      }
     }
     if (!basicInfo.version.trim()) {
       errors.version = tr("ppl.registerActivate.basic.errors.versionRequired", { defaultValue: "Version is required." });
@@ -3797,7 +3861,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         violations: [],
       });
       const encryptedContributionId = encodeContributionIdForUrl(String(contributionId));
-      navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
+      navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/${sourceFlowPathSegment}/validation:${encodeURIComponent(encryptedContributionId)}`);
       try {
         const response = await runValidateSkillContribution({
           variables: {
@@ -3885,7 +3949,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         const encryptedContributionId = encodeContributionIdForUrl(String(contributionId));
         setValidationComplete(true);
         setIsFinalManifestOpen(false);
-        navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/validation:${encodeURIComponent(encryptedContributionId)}`);
+        navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/${sourceFlowPathSegment}/validation:${encodeURIComponent(encryptedContributionId)}`);
         return;
       }
       const statusMessage = String(payload?.statusMessage || "");
@@ -4601,7 +4665,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       return;
     }
     const encodedContributionId = encodeContributionIdForUrl(`${contributionIdRaw}::${agentIdRaw}`);
-    navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode/package:${encodeURIComponent(encodedContributionId)}`);
+    navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/${sourceFlowPathSegment}/package:${encodeURIComponent(encodedContributionId)}`);
   };
   const handleBack = () => {
     if (isPluginSourceFlow && (reviewPluginLoading || savePluginLoading)) {
@@ -4616,7 +4680,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     else if (currentStep === 3) navigate(`${contributeBasePath}/asset/${selectedAssetType || "agent"}`);
     else if (currentStep === 5) {
       setValidationComplete(false);
-      navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/sourcecode`);
+      navigate(`${contributeBasePath}/asset/${sourceLikeAssetType}/catalog/${sourceFlowPathSegment}`);
     }
     else if (currentStep === 4) {
       if (isSkillSourceFlow && activeFormTab === "source") {
@@ -6030,7 +6094,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                           "transition-all",
                           m.enabled
                             ? "cursor-pointer hover:border-primary hover:shadow-md"
-                            : "cursor-help opacity-50",
+                            : "opacity-50",
                           selectedMode === m.id && m.enabled && "border-primary ring-2 ring-primary/20"
                         )}
                         title={!m.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
@@ -6077,7 +6141,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         key={mode.id}
                         className={cn(
                           "transition-all",
-                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "opacity-50",
                           selectedMode === mode.id && mode.enabled && "border-primary ring-2 ring-primary/20"
                         )}
                         title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
@@ -6124,7 +6188,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         key={mode.id}
                         className={cn(
                           "transition-all",
-                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "opacity-50",
                           selectedMode === mode.id && "border-primary ring-2 ring-primary/20"
                         )}
                         title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
@@ -6171,7 +6235,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                         key={mode.id}
                         className={cn(
                           "transition-all",
-                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "cursor-help opacity-50",
+                          mode.enabled ? "cursor-pointer hover:border-primary hover:shadow-md" : "opacity-50",
                           selectedMode === mode.id && mode.enabled && "border-primary ring-2 ring-primary/20"
                         )}
                         title={!mode.enabled ? tr("ppl.registerActivate.modes.comingSoon", { defaultValue: "Coming soon..." }) : undefined}
@@ -6534,6 +6598,13 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                 value={basicInfo.description}
                                 onChange={(e) => { setBasicInfo((prev) => ({ ...prev, description: e.target.value })); setBasicErrors((prev) => ({ ...prev, description: "" })); }}
                               />
+                              {isPluginSourceFlow && (
+                                <p className="text-xs text-muted-foreground">
+                                  {tr("ppl.registerActivate.plugin.basic.descriptionMinWordsHint", {
+                                    defaultValue: "Description must be at least 300 words.",
+                                  })}
+                                </p>
+                              )}
                               {basicErrors.description && <p className="text-xs text-destructive">{basicErrors.description}</p>}
                             </div>
                             {isPluginSourceFlow && (
@@ -6552,7 +6623,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                   <SelectContent className="bg-card">
                                     <SelectItem value="Claude">Claude</SelectItem>
                                     <SelectItem value="CoPilot">CoPilot</SelectItem>
-                                    <SelectItem value="VsCode" disabled className="opacity-50 cursor-not-allowed">VsCode</SelectItem>
+                                    <SelectItem value="VsCode" disabled className="opacity-50">VsCode</SelectItem>
                                   </SelectContent>
                                 </Select>
                                 {basicErrors.platform && <p className="text-xs text-destructive">{basicErrors.platform}</p>}
@@ -7663,6 +7734,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
 
                     <div className="flex justify-between pt-4">
                       {(!isRuntimePackageMode &&
+                        !(isPluginSourceFlow && isSourceContributionSaved && activeFormTab === "source") &&
                         !(selectedMode !== "deployed" && isSourceContributionSaved && activeFormTab === "catalog-policy" && !isPluginSourceFlow) &&
                         (!isSkillSourceFlow || activeFormTab === "basic" || activeFormTab === "technical"))
                         ? <Button
@@ -7788,7 +7860,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                   isDeployedBasicNoUiMcpComingSoon ? (
                                     <Tooltip>
                                       <TooltipTrigger asChild>
-                                        <span className="inline-flex cursor-not-allowed">
+                                        <span className="inline-flex">
                                           <Button type="button" disabled className="opacity-50">
                                             {tr("common.next", { defaultValue: "Next" })}
                                           </Button>

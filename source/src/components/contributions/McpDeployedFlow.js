@@ -32,6 +32,8 @@ const DEFAULT_MCP_TRANSPORT = "streamable-http";
 const SKILL_REQUEST_PROTOCOL_OPTIONS = ["rest"];
 const DEFAULT_SKILL_REQUEST_PROTOCOL = "rest";
 const CAPABILITY_MAX_LENGTH = 50;
+const BASIC_NAME_MAX_LENGTH = 50;
+const BASIC_NAME_ALLOWED_PATTERN = /^[A-Za-z0-9-]+(?:[ _-][A-Za-z0-9-]+)*$/;
 const SKILL_SETTINGS_DEFAULTS = {
   requestTimeout: "10",
   connectionTimeout: "10",
@@ -369,6 +371,17 @@ const getCapabilityLengthError = (capabilities) => {
     (capability) => String(capability || "").trim().length > CAPABILITY_MAX_LENGTH
   );
   return hasTooLong;
+};
+const getBasicNamePatternError = (nameValue, label) => {
+  const normalizedName = String(nameValue || "").trim();
+  if (!normalizedName) return "";
+  if (normalizedName.length > BASIC_NAME_MAX_LENGTH) {
+    return `${label} must be 50 characters or less.`;
+  }
+  if (!BASIC_NAME_ALLOWED_PATTERN.test(normalizedName)) {
+    return `${label} can include only letters, numbers, underscores, and hyphens, with a single space, underscore, or hyphen between words.`;
+  }
+  return "";
 };
 const validatePropertiesTree = (propertiesValue, schemaName) => {
   if (!propertiesValue || typeof propertiesValue !== "object" || Array.isArray(propertiesValue)) {
@@ -983,10 +996,18 @@ export function McpDeployedFlow({
 
   const validateBasic = () => {
     const errors = {};
+    const basicNameLabel = isSkillFlow
+      ? tr("ppl.registerActivate.skill.basic.name", { defaultValue: "Skill Name" })
+      : tr("ppl.registerActivate.mcp.basic.name", { defaultValue: "MCP Name" });
     if (!basicInfo.name.trim()) {
       errors.name = isSkillFlow
         ? tr("ppl.registerActivate.skill.basic.errors.nameRequired", { defaultValue: "Skill Name is required." })
         : tr("ppl.registerActivate.mcp.basic.errors.nameRequired", { defaultValue: "MCP Name is required." });
+    } else {
+      const namePatternError = getBasicNamePatternError(basicInfo.name, basicNameLabel);
+      if (namePatternError) {
+        errors.name = namePatternError;
+      }
     }
     if (!basicInfo.version.trim()) errors.version = tr("ppl.registerActivate.mcp.basic.errors.versionRequired", { defaultValue: "Version is required." });
     else if (!/^\d+\.\d+\.\d+$/.test(basicInfo.version.trim())) errors.version = tr("ppl.registerActivate.mcp.basic.errors.versionFormat", { defaultValue: "Version must be in format 1.0.0." });
