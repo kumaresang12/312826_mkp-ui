@@ -185,8 +185,6 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   const [expanded, setExpanded] = useState(new Set());
   const [selectedValidationMap, setSelectedValidationMap] = useState({});
   const [reportStateMap, setReportStateMap] = useState({});
-  const [selectedA2AValidationIndex, setSelectedA2AValidationIndex] = useState(0);
-  const selectedA2AValidation =validationReports?.validations?.[selectedA2AValidationIndex];
   const [getReport] = useLazyQuery(fetchDataHubFileContent, { fetchPolicy: "no-cache" });
   const failedToFetchReportMessage = tr("ppl.registerActivate.dashboard.table.failedToFetchReport", { defaultValue: "Failed to fetch report" });
   const toggle = (id) => setExpanded(prev => { const n = new Set(prev); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -261,7 +259,6 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         .toLowerCase() === "deployed" &&
       !isOpen
     ) {
-      setSelectedA2AValidationIndex(0);
       await onFetchA2AReport?.(contribution.contributionId);
     }
     if (isOpen || !canExpandForReport(contribution)) return;
@@ -447,35 +444,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                   <TableRow className="bg-muted/30 hover:bg-muted/30">
                     <TableCell colSpan={7} className="p-4">
                       <div className="space-y-4">
-                        <div className="flex flex-wrap gap-2">
-                          {(c.data || []).map((validator) => {
-                            const validationId = validator?.id || validator?.validationId;
-                            const isSelected = selectedValidationMap[c.id] === validationId;
-                            const validatorStatus = String(validator?.validatorStatus || validator?.status || '').toLowerCase();
-                            const isFailedValidator = validatorStatus.includes('fail');
-                            const isPassedValidator = validatorStatus.includes('pass') || validatorStatus.includes('approved') || validatorStatus.includes('validated');
-                            return (
-                              <Button
-                                key={String(validationId)}
-                                size="sm"
-                                variant="outline"
-                                className={cn(
-                                  "h-8 rounded-full px-3 text-xs font-semibold",
-                                  isFailedValidator && isSelected && "border-red-600 bg-red-600 text-white hover:bg-red-600 hover:text-white",
-                                  isFailedValidator && !isSelected && "border-red-200 bg-red-50 text-red-700 hover:bg-red-100 hover:text-red-700",
-                                  isPassedValidator && isSelected && "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-600 hover:text-white",
-                                  isPassedValidator && !isSelected && "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-700",
-                                  !isFailedValidator && !isPassedValidator && isSelected && "border-muted-foreground bg-muted-foreground text-white hover:bg-muted-foreground hover:text-white",
-                                  !isFailedValidator && !isPassedValidator && !isSelected && "border-border bg-transparent text-foreground hover:bg-muted/30"
-                                )}
-                                disabled={c.enabledForUser === false}
-                                onClick={() => handleSwitchValidation(c, validator)}
-                              >
-                                {validator.validatorName}
-                              </Button>
-                            );
-                          })}
-                        </div>
+                       
                         {(reportStateMap[c.contributionId]?.loading || reportStateMap[c.contributionId]?.error || reportStateMap[c.contributionId]?.data) && (
                           <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-4">
                             <div className="flex items-start gap-3">
@@ -583,34 +552,13 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
 
                             <div className="space-y-4">
 
-                              <div className="flex flex-wrap gap-2">
-                                {(validationReports?.validations || []).map(
-                                  (validation, index) => (
-                                    <Button
-                                      key={index}
-                                      size="sm"
-                                      variant={
-                                        selectedA2AValidationIndex === index
-                                          ? "default"
-                                          : "outline"
-                                      }
-                                      onClick={() =>
-                                        setSelectedA2AValidationIndex(index)
-                                      }
-                                    >
-                                      {validation.validation_type.replaceAll("_", " ")}
-                                    </Button>
-                                  )
-                                )}
-                              </div>
-
                               <div className="rounded-md border bg-card p-3">
                                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                                   Name
                                 </p>
 
                                 <p className="mt-1 text-sm font-medium text-foreground">
-                                  {selectedA2AValidation?.validation_type?.replaceAll("_", " ") || "A2A Validation"}
+                                  {validationReports?.validation_name || "A2A Validation"}
                                 </p>
                               </div>
 
@@ -620,7 +568,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
                                 </p>
 
                                 <p className="mt-1 text-sm text-foreground">
-                                  {selectedA2AValidation?.result || "N/A"}
+                                  {validationReports?.summary?.summary_message || "N/A"}
                                 </p>
                               </div>
 
@@ -631,7 +579,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
 
                                 <pre className="mt-1 text-xs whitespace-pre-wrap">
                                   {JSON.stringify(
-                                    selectedA2AValidation?.details || {},
+                                    validationReports?.validations || [],
                                     null,
                                     2
                                   )}

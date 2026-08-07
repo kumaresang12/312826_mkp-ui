@@ -353,22 +353,19 @@ const ReviewDetailPanel = ({
   const isSourceCodeAgent = selectedAssetType === "agent" && isSourceCodeAgentType(item);
   const mappedValidators = useMemo(
     () => {
-      const reportValidations = report?.validations || [];
-       
-
-      if (reportValidations.length > 0) {
-        return reportValidations.map((validation, index) => ({
-          validationId: `report-${index}`,
-          validatorId: `report-${index}`,
-          validatorName: validation.validation_type,
-          validatorStatus: validation.result,
-          mappedStatus:
-            validation.result === "PASS"
-              ? "passed"
-              : validation.result === "FAIL"
-              ? "failed"
-              : "warning",
-        }));
+       if (report?.validation_name) {
+        return [
+          {
+            validatorName: report.validation_name,
+            validatorStatus: report.overall_result,
+            mappedStatus:
+              report.overall_result === "PASS"
+                ? "passed"
+                : report.overall_result === "FAIL"
+                ? "failed"
+                : "warning",
+          },
+        ];
       }
       if (isSkillAsset) {
         return (item?.checks || []).map((check, checkIndex) => ({
@@ -448,7 +445,7 @@ const score =
           <h3 className="text-xs font-semibold text-muted-foreground mb-3">
             {tr("ppl.validation.reviewDetail.validationResults", { defaultValue: "Validation Results" })}
           </h3>
-          {!isSkillAsset && validatorStatusLoading && !report?.validations?.length ? (
+          {!isSkillAsset && validatorStatusLoading && !mappedValidators.length ? (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               {tr("ppl.validation.loadingValidations", { defaultValue: "Loading validations..." })}
