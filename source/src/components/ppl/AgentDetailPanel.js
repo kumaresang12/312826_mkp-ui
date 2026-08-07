@@ -198,7 +198,7 @@ export default function AgentDetailPanel({ agent, runCount, light, t, onBack, on
   const visibleNames = catalogNames.slice(0, 2);
   const remainingCount = catalogNames.length - visibleNames.length;
   const remainingNames = catalogNames.slice(2);
-  const contributorValue = agent?.created_by || agent?.createdBy;
+  const contributorValue = agent?.created_by || agent?.createdBy || agent?.updated_by || agent?.updatedBy;
 
   const isDataProduct = assetType === "dataproduct";
 
