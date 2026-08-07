@@ -8,12 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useState, forwardRef, useImperativeHandle, useEffect,useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from 'react-i18next';
 import {DATA_PRODUCT_GOVERNANCE_INFO} from "./RegisterDataProductHelpers";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 
 const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataChange }, ref) => {
   const { toast } = useToast();
+  const { t: tr } = useTranslation();
   const [governanceInfo, setGovernanceInfo]=useState(DATA_PRODUCT_GOVERNANCE_INFO);
   const [governanceErrors, setGovernanceErrors]=useState({});
   const [sensitiveInputText, setSensitiveInputText] = useState(
@@ -82,8 +84,8 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
     >
       <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
       <SelectContent>
-        <SelectItem value="Yes">Yes</SelectItem>
-        <SelectItem value="No">No</SelectItem>
+        <SelectItem value="Yes">{tr('common.yes', { defaultValue: 'Yes' })}</SelectItem>
+        <SelectItem value="No">{tr('common.no', { defaultValue: 'No' })}</SelectItem>
       </SelectContent>
     </Select>
   );
@@ -101,17 +103,17 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
     hasDataStewardId;
 
   if (!hasAnyOwnershipId) {
-    errors.ownershipIds = 'At least one ownership ID is required (Data Product Owner, Data Owner, or Data Steward).';
+    errors.ownershipIds = tr('ppl.registerActivate.dataproduct.governance.errOwnershipRequired', { defaultValue: 'At least one ownership ID is required (Data Product Owner, Data Owner, or Data Steward).' });
   }
 
   if (!["Yes", "No"].includes(String(governanceInfo?.credentialed ?? '').trim())) {
-    errors.credentialed = 'Credentialed is required (Yes or No).';
+    errors.credentialed = tr('ppl.registerActivate.dataproduct.governance.errCredentialedRequired', { defaultValue: 'Credentialed is required (Yes or No).' });
   } else {
     const hasSensitiveData = governanceInfo.sensitiveDataTypes.some(
       (item) => item.trim().toLowerCase() === 'pii'
     );
     if (hasSensitiveData && governanceInfo.credentialed !== 'Yes') {
-      errors.credentialed = 'Credentialed must be "Yes" when sensitive data types include PII.';
+      errors.credentialed = tr('ppl.registerActivate.dataproduct.governance.errCredentialedPII', { defaultValue: 'Credentialed must be "Yes" when sensitive data types include PII.' });
     }
   }
 
@@ -121,15 +123,15 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
   governanceInfo.sensitiveDataTypes.every((item) => !String(item).trim())
 ) {
   errors.sensitiveDataTypes =
-    "At least one sensitive data type is required.";
+    tr('ppl.registerActivate.dataproduct.governance.errSensitiveRequired', { defaultValue: 'At least one sensitive data type is required.' });
 }
 
   setGovernanceErrors(errors);
 
   if (Object.keys(errors).some(key => errors[key])) {
     toast({
-      title: 'Governance Info has validation errors',
-      description: 'Please review field-level messages and try again.',
+      title: tr('ppl.registerActivate.dataproduct.governance.errToastTitle', { defaultValue: 'Governance Info has validation errors' }),
+      description: tr('ppl.registerActivate.dataproduct.governance.errReviewMessage', { defaultValue: 'Please review field-level messages and try again.' }),
       variant: 'destructive',
     });
     return false;
@@ -146,19 +148,19 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
 
 <div className="grid gap-4 sm:grid-cols-2">
 <div className="space-y-2">
-<Label>DataProduct Owner Enterprise ID</Label>
+<Label>{tr('ppl.registerActivate.dataproduct.governance.ownerEnterpriseId', { defaultValue: 'DataProduct Owner Enterprise ID' })}</Label>
     <Input
-    placeholder="Enter data product owner enterprise ID"
+    placeholder={tr('ppl.registerActivate.dataproduct.governance.ownerEnterpriseIdPh', { defaultValue: 'Enter data product owner enterprise ID' })}
     value={governanceInfo.dataProductOwnerEnterpriseId}
   onChange={(e) => { setGovernanceInfo((prev) => ({ ...prev, dataProductOwnerEnterpriseId: e.target.value })); setGovernanceErrors((prev) => ({ ...prev, ownershipIds: "" })); }}
     />
     </div>
 
         <div className="space-y-2">
-    <Label>Data Owner Enterprise ID</Label>
+    <Label>{tr('ppl.registerActivate.dataproduct.governance.dataOwnerEnterpriseId', { defaultValue: 'Data Owner Enterprise ID' })}</Label>
 
         <Input
-            placeholder="Enter data owner enterprise ID"
+            placeholder={tr('ppl.registerActivate.dataproduct.governance.dataOwnerEnterpriseIdPh', { defaultValue: 'Enter data owner enterprise ID' })}
             value={governanceInfo.dataOwnerEnterpriseId}
             onChange={(e) => { setGovernanceInfo((prev) => ({ ...prev, dataOwnerEnterpriseId: e.target.value })); setGovernanceErrors((prev) => ({ ...prev, ownershipIds: "" })); }}
 
@@ -168,19 +170,19 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
 </div>
 <div className="grid gap-4 sm:grid-cols-2">
 <div className="space-y-2">
-      <Label>Data Steward Enterprise ID</Label>
+      <Label>{tr('ppl.registerActivate.dataproduct.governance.dataStewardEnterpriseId', { defaultValue: 'Data Steward Enterprise ID' })}</Label>
     <Input
-    placeholder="Enter data steward enterprise ID"
+    placeholder={tr('ppl.registerActivate.dataproduct.governance.dataStewardEnterpriseIdPh', { defaultValue: 'Enter data steward enterprise ID' })}
     value={governanceInfo.dataStewardEnterpriseId}
         onChange={(e) => { setGovernanceInfo((prev) => ({ ...prev, dataStewardEnterpriseId: e.target.value })); setGovernanceErrors((prev) => ({ ...prev, ownershipIds: "" })); }}
     />
     </div>
 
         <div className="space-y-2">
-        <Label>Status </Label>
+        <Label>{tr('ppl.registerActivate.dataproduct.governance.status', { defaultValue: 'Status' })} </Label>
 
         <Input
-            placeholder="Enter status"
+            placeholder={tr('ppl.registerActivate.dataproduct.governance.statusPh', { defaultValue: 'Enter status' })}
             value={governanceInfo.status}
             onChange={(e) => { setGovernanceInfo((prev) => ({ ...prev, status: e.target.value })); setGovernanceErrors((prev) => ({ ...prev, status: "" })); }}
 
@@ -193,7 +195,7 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
 )}
 <div className="grid gap-4 sm:grid-cols-2">
   <div className="space-y-2">
-    <Label>Credentialed *</Label>
+    <Label>{tr('ppl.registerActivate.dataproduct.governance.credentialed', { defaultValue: 'Credentialed' })} *</Label>
     <YesNoSelect
       value={governanceInfo.credentialed}
       onChange={(value) => {
@@ -207,10 +209,10 @@ const RegisterDataProductGovernance = forwardRef(({ initialData = null, onDataCh
   </div>
   
    <div className="space-y-2">
-  <Label>Sensitive Data Types </Label>
+  <Label>{tr('ppl.registerActivate.dataproduct.governance.sensitiveDataTypes', { defaultValue: 'Sensitive Data Types' })} </Label>
 
   <Input
-    placeholder="e.g. PII/NA"
+    placeholder={tr('ppl.registerActivate.dataproduct.governance.sensitiveDataTypesPh', { defaultValue: 'e.g. PII/NA' })}
     value={sensitiveInputText}
     onChange={(e) => {
       const value = e.target.value;
