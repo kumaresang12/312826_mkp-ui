@@ -23,6 +23,7 @@ import {
 } from "@/helpers/GraphQL/Mutations";
 import { useToast } from "@/hooks/use-toast";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useSelector } from "react-redux";
 
 const MCP_TABS = ["technical", "basic", "connection-details", "validate-connection"];
 const MCP_TABS_WITH_CATALOG_POLICY = [...MCP_TABS, "catalog-policy"];
@@ -179,6 +180,38 @@ const normalizeToolDetails = (toolDetailsRaw) => {
     name: String(tool?.name || "").trim(),
     description: String(tool?.description || "").trim(),
   }));
+};
+const getLocalizedSkillValidationSuccessMessage = (message, tr) => {
+  const rawMessage = String(message || "").trim();
+  const fallbackMessage = tr("ppl.registerActivate.skill.validate.successDesc", {
+    defaultValue: "Skill validation completed successfully.",
+  });
+  if (!rawMessage) return fallbackMessage;
+  const normalizedMessage = rawMessage.toLowerCase();
+  const genericSuccessMessages = [
+    "deployed skill validation completed",
+    "skill validation completed",
+    "skill validation completed successfully",
+  ];
+  if (genericSuccessMessages.includes(normalizedMessage)) {
+    return fallbackMessage;
+  }
+  return rawMessage;
+};
+const getLocalizedSaveErrorMessage = (details, message, tr) => {
+  const rawDetails = String(details || "").trim();
+  const rawMessage = String(message || "").trim();
+  const duplicatePatterns = [
+    /already been taken/i,
+    /has already been taken/i,
+    /duplicate/i,
+  ];
+  if (duplicatePatterns.some((pattern) => pattern.test(rawDetails) || pattern.test(rawMessage))) {
+    return tr("ppl.registerActivate.save.duplicateDesc", {
+      defaultValue: "A contribution with the same name or path already exists.",
+    });
+  }
+  return rawDetails || rawMessage;
 };
 const stripJsonComments = (jsonLike) => {
   const input = String(jsonLike || "");
@@ -337,8 +370,7 @@ const getCapabilityLengthError = (capabilities) => {
   const hasTooLong = Array.isArray(capabilities) && capabilities.some(
     (capability) => String(capability || "").trim().length > CAPABILITY_MAX_LENGTH
   );
-  if (!hasTooLong) return "";
-  return "Each capability must be 50 characters or less.";
+  return hasTooLong;
 };
 const getBasicNamePatternError = (nameValue, label) => {
   const normalizedName = String(nameValue || "").trim();
@@ -497,12 +529,12 @@ const sanitizeSkillManifestForSecretPayloads = (manifest) => {
   const resolvedAuthType = authType || "none";
   const selectedAuthShape =
     existingAuthOptions?.[resolvedAuthType] &&
-      typeof existingAuthOptions[resolvedAuthType] === "object" &&
-      !Array.isArray(existingAuthOptions[resolvedAuthType])
+    typeof existingAuthOptions[resolvedAuthType] === "object" &&
+    !Array.isArray(existingAuthOptions[resolvedAuthType])
       ? existingAuthOptions[resolvedAuthType]
       : templateAuthOptions?.[resolvedAuthType] &&
-        typeof templateAuthOptions[resolvedAuthType] === "object" &&
-        !Array.isArray(templateAuthOptions[resolvedAuthType])
+          typeof templateAuthOptions[resolvedAuthType] === "object" &&
+          !Array.isArray(templateAuthOptions[resolvedAuthType])
         ? templateAuthOptions[resolvedAuthType]
         : {};
   const sanitizedAuthOptions = {
@@ -559,12 +591,12 @@ const sanitizeMcpManifestForSecretPayloads = (manifest) => {
   const resolvedAuthType = authType || "none";
   const selectedAuthShape =
     existingAuthOptions?.[resolvedAuthType] &&
-      typeof existingAuthOptions[resolvedAuthType] === "object" &&
-      !Array.isArray(existingAuthOptions[resolvedAuthType])
+    typeof existingAuthOptions[resolvedAuthType] === "object" &&
+    !Array.isArray(existingAuthOptions[resolvedAuthType])
       ? existingAuthOptions[resolvedAuthType]
       : templateAuthOptions?.[resolvedAuthType] &&
-        typeof templateAuthOptions[resolvedAuthType] === "object" &&
-        !Array.isArray(templateAuthOptions[resolvedAuthType])
+          typeof templateAuthOptions[resolvedAuthType] === "object" &&
+          !Array.isArray(templateAuthOptions[resolvedAuthType])
         ? templateAuthOptions[resolvedAuthType]
         : {};
   const sanitizedAuthOptions = {
@@ -719,6 +751,7 @@ export function McpDeployedFlow({
     )
   ), [savedMcpContributionId, manifestData]);
   const flowTabs = isSkillFlow ? MCP_TABS : MCP_TABS_WITH_CATALOG_POLICY;
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const inputRef = useRef(null);
   const manifestReadSequenceRef = useRef(0);
   const [isManifestFileReading, setIsManifestFileReading] = useState(false);
@@ -825,7 +858,7 @@ export function McpDeployedFlow({
         isSkillFlow
           ? (
             manifest?.isExecutable === true ||
-              String(manifest?.isExecutable ?? "").trim().toLowerCase() === "true"
+            String(manifest?.isExecutable ?? "").trim().toLowerCase() === "true"
               ? "yes"
               : manifest?.isExecutable === false ||
                 String(manifest?.isExecutable ?? "").trim().toLowerCase() === "false"
@@ -837,7 +870,9 @@ export function McpDeployedFlow({
     }));
     setBasicErrors((prev) => ({
       ...prev,
-      capabilities: getCapabilityLengthError(manifestCapabilities),
+      capabilities: getCapabilityLengthError(manifestCapabilities)
+        ? tr(isSkillFlow ? "ppl.registerActivate.skill.basic.errors.capabilityMaxLength" : "ppl.registerActivate.mcp.basic.errors.capabilityMaxLength", { defaultValue: "Each capability must be 50 characters or less." })
+        : "",
     }));
   };
 
@@ -981,11 +1016,11 @@ export function McpDeployedFlow({
     if (!basicInfo.domains.length) errors.domains = tr("ppl.registerActivate.mcp.basic.errors.domainRequired", { defaultValue: "Select at least one domain." });
     if (!basicInfo.departmentId) errors.departmentId = tr("ppl.registerActivate.mcp.basic.errors.departmentRequired", { defaultValue: "Department is required." });
     if (!basicInfo.capabilities.length) {
-      errors.capabilities = tr("ppl.registerActivate.mcp.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
+      errors.capabilities = tr(isSkillFlow ? "ppl.registerActivate.skill.basic.errors.capabilitiesRequired" : "ppl.registerActivate.mcp.basic.errors.capabilitiesRequired", { defaultValue: "Add at least one capability." });
     } else {
-      const capabilityLengthError = getCapabilityLengthError(basicInfo.capabilities);
-      if (capabilityLengthError) {
-        errors.capabilities = capabilityLengthError;
+      const hasCapabilityLengthError = getCapabilityLengthError(basicInfo.capabilities);
+      if (hasCapabilityLengthError) {
+        errors.capabilities = tr(isSkillFlow ? "ppl.registerActivate.skill.basic.errors.capabilityMaxLength" : "ppl.registerActivate.mcp.basic.errors.capabilityMaxLength", { defaultValue: "Each capability must be 50 characters or less." });
       }
     }
     setBasicErrors(errors);
@@ -1348,9 +1383,7 @@ export function McpDeployedFlow({
           })
           .filter(Boolean)
           ;
-        const successMessage = String(payload?.statusMessage || "").trim() || tr("ppl.registerActivate.skill.validate.successDesc", {
-          defaultValue: "Skill validation completed successfully.",
-        });
+        const successMessage = getLocalizedSkillValidationSuccessMessage(payload?.statusMessage, tr);
         const failedMessage = violationMessages[0] || String(payload?.statusMessage || "").trim() || tr(
           "ppl.registerActivate.skill.validate.failedDesc",
           { defaultValue: "Skill validation failed." }
@@ -1440,6 +1473,7 @@ export function McpDeployedFlow({
           mcpName: String(basicInfo.name || "deployed-mcp").trim(),
           transport: String(connectionDetails.transport || "").trim(),
           url: String(connectionDetails.endpoint || "").trim(),
+          lang:selectedLanguage,
           authDetails: encodedMcpAuthDetails,
           requestHeaders: encodedMcpRequestHeaders,
           connectionSettings: buildConnectionSettingsPayload(),
@@ -1564,8 +1598,8 @@ export function McpDeployedFlow({
               type: connectionDetails.authType,
               options:
                 existingSkillConnection?.authentication?.options &&
-                  typeof existingSkillConnection.authentication.options === "object" &&
-                  !Array.isArray(existingSkillConnection.authentication.options)
+                typeof existingSkillConnection.authentication.options === "object" &&
+                !Array.isArray(existingSkillConnection.authentication.options)
                   ? existingSkillConnection.authentication.options
                   : {},
             },
@@ -1597,8 +1631,8 @@ export function McpDeployedFlow({
             type: connectionDetails.authType,
             options:
               prev?.mcp_connection?.authentication?.options &&
-                typeof prev.mcp_connection.authentication.options === "object" &&
-                !Array.isArray(prev.mcp_connection.authentication.options)
+              typeof prev.mcp_connection.authentication.options === "object" &&
+              !Array.isArray(prev.mcp_connection.authentication.options)
                 ? prev.mcp_connection.authentication.options
                 : {},
           },
@@ -1724,7 +1758,7 @@ export function McpDeployedFlow({
       manifestData && typeof manifestData === "object"
         ? removeManifestCommentKeys(manifestData)
         : {};
-    const { updatedBy: _omitUpdatedBy, ...baseWithoutUpdatedBy } = base;
+    const { updatedBy: _omitUpdatedBy, last_updated: _omitLegacyLastUpdated, ...baseWithoutUpdatedBy } = base;
     const resolvedCategories =
       Array.isArray(resolvedCatalogPayload.catalogCategories) && resolvedCatalogPayload.catalogCategories.length > 0
         ? resolvedCatalogPayload.catalogCategories
@@ -1733,7 +1767,7 @@ export function McpDeployedFlow({
           : [];
     const resolvedPublisher = normalizeContributionUser(user) || normalizeContributionUser(base.publisher);
     const resolvedUpdatedBy = normalizeContributionUser(user);
-    const resolvedLastUpdated = String(manifestLastUpdatedAt || base.lastUpdated || "").trim();
+    const resolvedLastUpdated = String(manifestLastUpdatedAt || base.lastUpdated || base.last_updated || "").trim();
     const composedManifest = {
       ...baseWithoutUpdatedBy,
       publisher: resolvedPublisher,
@@ -1815,7 +1849,7 @@ export function McpDeployedFlow({
       if (typeof onSavedSuccess === "function") {
         onSavedSuccess();
       } else {
-        navigate("/reinv-engineering/register/dashboard");
+        navigate("/ppl-reinv-engineering/register/dashboard");
       }
       setIsSubmitting(false);
       return;
@@ -1903,10 +1937,11 @@ export function McpDeployedFlow({
       if (!ok) {
         toast({
           title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-          description:
-            String(payload?.statusDetails || "").trim() ||
-            String(payload?.statusMessage || "").trim() ||
-            tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
+          description: getLocalizedSaveErrorMessage(
+            payload?.statusDetails,
+            payload?.statusMessage,
+            tr
+          ) || tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
           variant: "destructive",
         });
         return;
@@ -1946,8 +1981,7 @@ export function McpDeployedFlow({
     } catch (error) {
       toast({
         title: tr("ppl.registerActivate.save.failedTitle", { defaultValue: "Save failed" }),
-        description:
-          String(error?.message || "").trim() ||
+        description: getLocalizedSaveErrorMessage(error?.details, error?.message, tr) ||
           tr("ppl.registerActivate.save.failedDesc", { defaultValue: "Unable to save contribution." }),
         variant: "destructive",
       });
@@ -2002,7 +2036,7 @@ export function McpDeployedFlow({
         if (typeof onSavedSuccess === "function") {
           onSavedSuccess();
         } else {
-          navigate("/reinv-engineering/register/dashboard");
+          navigate("/ppl-reinv-engineering/register/dashboard");
         }
       } catch (error) {
         toast({
@@ -2138,7 +2172,7 @@ export function McpDeployedFlow({
       if (typeof onSavedSuccess === "function") {
         onSavedSuccess();
       } else {
-        navigate("/reinv-engineering/register/dashboard?assetType=skill");
+        navigate("/ppl-reinv-engineering/register/dashboard?assetType=skill");
       }
     } catch (error) {
       toast({
@@ -2238,7 +2272,9 @@ export function McpDeployedFlow({
               {basicErrors.name && <p className="text-xs text-destructive">{basicErrors.name}</p>}
             </div>
             <div className="space-y-2">
-              <Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.basic.version", { defaultValue: "Version" }))}</Label>
+              <Label>{withRequiredAsterisk(isSkillFlow
+                ? tr("ppl.registerActivate.skill.basic.version", { defaultValue: "Version" })
+                : tr("ppl.registerActivate.mcp.basic.version", { defaultValue: "Version" }))}</Label>
               <Input value={basicInfo.version} onChange={(e) => { setBasicInfo((prev) => ({ ...prev, version: e.target.value })); setBasicErrors((prev) => ({ ...prev, version: "" })); }} />
               {basicErrors.version && <p className="text-xs text-destructive">{basicErrors.version}</p>}
             </div>
@@ -2319,7 +2355,9 @@ export function McpDeployedFlow({
                       if (value.length > CAPABILITY_MAX_LENGTH) {
                         setBasicErrors((prev) => ({
                           ...prev,
-                          capabilities: "Each capability must be 50 characters or less.",
+                          capabilities: tr(isSkillFlow ? "ppl.registerActivate.skill.basic.errors.capabilityMaxLength" : "ppl.registerActivate.mcp.basic.errors.capabilityMaxLength", {
+                            defaultValue: "Each capability must be 50 characters or less.",
+                          }),
                         }));
                         return;
                       }
@@ -2330,7 +2368,7 @@ export function McpDeployedFlow({
                       if (alreadyExists) {
                         setBasicErrors((prev) => ({
                           ...prev,
-                          capabilities: tr("ppl.registerActivate.mcp.basic.errors.capabilityDuplicate", {
+                          capabilities: tr(isSkillFlow ? "ppl.registerActivate.skill.basic.errors.capabilityDuplicate" : "ppl.registerActivate.mcp.basic.errors.capabilityDuplicate", {
                             defaultValue: "Capability already added.",
                           }),
                         }));
@@ -2514,7 +2552,7 @@ export function McpDeployedFlow({
                     {withRequiredAsterisk(
                       tr("ppl.registerActivate.skill.connectionDetails.outputSchema", { defaultValue: "Output Schema" }),
                       isExecutableSkill(basicInfo.executable) &&
-                      ["GET", "POST"].includes(String(connectionDetails.invokeMethod || "POST").trim().toUpperCase())
+                        ["GET", "POST"].includes(String(connectionDetails.invokeMethod || "POST").trim().toUpperCase())
                     )}
                   </Label>
                   <Textarea
@@ -2690,7 +2728,7 @@ export function McpDeployedFlow({
               <Label>{tr("ppl.registerActivate.mcp.connectionDetails.settingsTitle", { defaultValue: "Settings" })}</Label>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.connectionTimeout", { defaultValue: "Connection Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.connectionTimeout : undefined} value={connectionDetails.settings.connectionTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, connectionTimeout: e.target.value } }))} />{connectionErrors.connectionTimeout && <p className="text-xs text-destructive">{connectionErrors.connectionTimeout}</p>}</div>
-                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.sseReadTimeout", { defaultValue: "SSE Read Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.requestTimeout : undefined} value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
+                <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.requestTimeout", { defaultValue: "SSE Read Timeout" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.requestTimeout : undefined} value={connectionDetails.settings.requestTimeout} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, requestTimeout: e.target.value } }))} />{connectionErrors.requestTimeout && <p className="text-xs text-destructive">{connectionErrors.requestTimeout}</p>}</div>
                 <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryAttempts", { defaultValue: "Retry Attempts" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.retryAttempts : undefined} value={connectionDetails.settings.retryAttempts} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryAttempts: e.target.value } }))} />{connectionErrors.retryAttempts && <p className="text-xs text-destructive">{connectionErrors.retryAttempts}</p>}</div>
                 <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.retryDelay", { defaultValue: "Retry Delay" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.retryDelay : undefined} value={connectionDetails.settings.retryDelay} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, retryDelay: e.target.value } }))} />{connectionErrors.retryDelay && <p className="text-xs text-destructive">{connectionErrors.retryDelay}</p>}</div>
                 <div className="space-y-2"><Label>{withRequiredAsterisk(tr("ppl.registerActivate.mcp.connectionDetails.settings.maxConnections", { defaultValue: "Max Connections" }), isSkillFlow)}</Label><Input type="number" step="1" placeholder={isSkillFlow ? SKILL_SETTINGS_DEFAULTS.maxConnections : undefined} value={connectionDetails.settings.maxConnections} onChange={(e) => setConnectionDetails((prev) => ({ ...prev, settings: { ...prev.settings, maxConnections: e.target.value } }))} />{connectionErrors.maxConnections && <p className="text-xs text-destructive">{connectionErrors.maxConnections}</p>}</div>
@@ -2750,33 +2788,33 @@ export function McpDeployedFlow({
             {connectionValidationResult.statusMessage &&
               connectionValidationResult.tools.length === 0 &&
               ["success", "passed", "ok", "true", "200"].includes(String(connectionValidationResult.status || "").toLowerCase()) && (
-                <div className="rounded-lg border border-emerald-300/40 bg-emerald-500/10 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
-                    {tr("ppl.registerActivate.mcp.validateConnection.successTitle", { defaultValue: "Validation passed" })}
-                  </p>
-                  <p className="mt-1 text-sm text-foreground">
-                    {String(connectionValidationResult.statusMessage || "").trim()}
-                  </p>
-                </div>
-              )}
+              <div className="rounded-lg border border-emerald-300/40 bg-emerald-500/10 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                  {tr("ppl.registerActivate.mcp.validateConnection.successTitle", { defaultValue: "Validation passed" })}
+                </p>
+                <p className="mt-1 text-sm text-foreground">
+                  {String(connectionValidationResult.statusMessage || "").trim()}
+                </p>
+              </div>
+            )}
             {connectionValidationResult.statusMessage &&
               connectionValidationResult.tools.length === 0 &&
               !["success", "passed", "ok", "true", "200"].includes(String(connectionValidationResult.status || "").toLowerCase()) && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
-                    {tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" })}
-                  </p>
-                  {(Array.isArray(connectionValidationResult.errorLines) && connectionValidationResult.errorLines.length > 0
-                    ? connectionValidationResult.errorLines
-                    : String(connectionValidationResult.statusMessage || "")
-                      .split(/\r?\n|;\s+/)
-                      .map((line) => String(line || "").trim())
-                      .filter(Boolean)
-                  ).map((line, idx) => (
-                    <p key={`${line}-${idx}`} className="mt-1 text-sm text-foreground">{line}</p>
-                  ))}
-                </div>
-              )}
+              <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+                <p className="text-xs font-semibold uppercase tracking-wide text-destructive">
+                  {tr("ppl.registerActivate.mcp.validateConnection.failedTitle", { defaultValue: "Validation failed" })}
+                </p>
+                {(Array.isArray(connectionValidationResult.errorLines) && connectionValidationResult.errorLines.length > 0
+                  ? connectionValidationResult.errorLines
+                  : String(connectionValidationResult.statusMessage || "")
+                    .split(/\r?\n|;\s+/)
+                    .map((line) => String(line || "").trim())
+                    .filter(Boolean)
+                ).map((line, idx) => (
+                  <p key={`${line}-${idx}`} className="mt-1 text-sm text-foreground">{line}</p>
+                ))}
+              </div>
+            )}
           </div>
         </TabsContent>
         {!isSkillFlow ? (
@@ -2858,10 +2896,10 @@ export function McpDeployedFlow({
             </div>
             <DialogDescription>
               {submitDialogAction === "review"
-                ? tr("ppl.registerActivate.finalManifest.subtitle.review", {
+                ? tr("ppl.registerActivate.finalManifest.subtitleReview", {
                   defaultValue: "Review final manifest before submitting for review.",
                 })
-                : tr("ppl.registerActivate.finalManifest.subtitle.save", {
+                : tr("ppl.registerActivate.finalManifest.subtitleSave", {
                   defaultValue: "Review final manifest before saving contribution.",
                 })}
             </DialogDescription>
@@ -2908,50 +2946,49 @@ export function McpDeployedFlow({
                   : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
               </Button>
             ) : activeTab !== "validate-connection" ? (
-              <Button onClick={handleNext}>{tr("common.next", { defaultValue: "Next" })}</Button>
-            ) : isSkillFlow ? (
-              isSkillSaved ? (
-                <Button onClick={handleSubmitReview} disabled={!submitEnabled || isSubmitting || reviewSkillLoading}>
-                  {(isSubmitting || reviewSkillLoading)
-                    ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
-                    : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
-                </Button>
-              ) : (
-                skillSaveEnabled ? (
-                  <Button
-                    onClick={() => {
-                      setManifestLastUpdatedAt(new Date().toISOString());
-                      setSubmitDialogAction("save");
-                      setSubmitDialogOpen(true);
-                    }}
-                    disabled={isSubmitting}
-                  >
-                    {isSubmitting
-                      ? tr("ppl.registerActivate.save.saving", { defaultValue: "Saving..." })
-                      : tr("common.save", { defaultValue: "Save" })}
-                  </Button>
-                ) : null
-              )
+            <Button onClick={handleNext}>{tr("common.next", { defaultValue: "Next" })}</Button>
+          ) : isSkillFlow ? (
+            isSkillSaved ? (
+              <Button onClick={handleSubmitReview} disabled={!submitEnabled || isSubmitting || reviewSkillLoading}>
+                {(isSubmitting || reviewSkillLoading)
+                  ? tr("ppl.registerActivate.review.submitting", { defaultValue: "Submitting..." })
+                  : tr("ppl.registerActivate.review.submit", { defaultValue: "Submit Review" })}
+              </Button>
             ) : (
-              isMcpSaved ? (
-                <Button onClick={() => setActiveTab("catalog-policy")} disabled={isSubmitting}>
-                  {tr("common.next", { defaultValue: "Next" })}
-                </Button>
-              ) : (
+              skillSaveEnabled ? (
                 <Button
-                  onClick={() => handleSaveContribution({ advanceToCatalogPolicy: false })}
-                  disabled={!submitEnabled || isSubmitting}
+                  onClick={() => {
+                    setManifestLastUpdatedAt(new Date().toISOString());
+                    setSubmitDialogAction("save");
+                    setSubmitDialogOpen(true);
+                  }}
+                  disabled={isSubmitting}
                 >
                   {isSubmitting
                     ? tr("ppl.registerActivate.save.saving", { defaultValue: "Saving..." })
                     : tr("common.save", { defaultValue: "Save" })}
                 </Button>
-              )
+              ) : null
             )
+          ) : (
+            isMcpSaved ? (
+              <Button onClick={() => setActiveTab("catalog-policy")} disabled={isSubmitting}>
+                {tr("common.next", { defaultValue: "Next" })}
+              </Button>
+            ) : (
+              <Button
+                onClick={() => handleSaveContribution({ advanceToCatalogPolicy: false })}
+                disabled={!submitEnabled || isSubmitting}
+              >
+                {isSubmitting
+                  ? tr("ppl.registerActivate.save.saving", { defaultValue: "Saving..." })
+                  : tr("common.save", { defaultValue: "Save" })}
+              </Button>
+            )
+          )
           )}
         </div>
       </div>
     </div>
   );
 }
-

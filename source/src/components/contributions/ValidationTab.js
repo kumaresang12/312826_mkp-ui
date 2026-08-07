@@ -795,7 +795,10 @@ const mapValidationItemToRunAgent = (item) => {
     },
     fetchPolicy: "no-cache",
   });
-  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, {
+    fetchPolicy: "no-cache",
+    variables: { lang: selectedLanguage },
+  });
   const activeAssetTypeOptions = useMemo(() => {
     const rows = assetTypesResponse?.fetchAssetTypes?.data;
     const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
@@ -803,6 +806,7 @@ const mapValidationItemToRunAgent = (item) => {
       .filter((assetType) => assetType?.isEnabled === true)
       .map((assetType) => {
         const raw = String(assetType?.assetTypeName || "").trim();
+        const displayName = String(assetType?.display_name || assetType?.displayName || raw).trim();
         const normalized = raw.toLowerCase();
         const value =
           normalized === "agents" ? "agent"
@@ -810,7 +814,7 @@ const mapValidationItemToRunAgent = (item) => {
               : normalized === "skills" ? "skill"
                 : normalized === "dataproducts" || normalized === "data product" || normalized === "data products" ? "dataproduct"
                 : normalized;
-        const label = raw;
+        const label = displayName || raw;
         return { value, label };
       })
       .filter((option) => option.value && option.label);
@@ -821,6 +825,7 @@ const mapValidationItemToRunAgent = (item) => {
       departments: null,
       statuses: contributionStatuses,
       failureTypes: null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "agent",
@@ -830,6 +835,7 @@ const mapValidationItemToRunAgent = (item) => {
       mcpName: search || null,
       departments: null,
       statuses: mcpContributionStatuses,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
@@ -1302,7 +1308,7 @@ const mapValidationItemToRunAgent = (item) => {
     if (selectedAssetType === "skill" || selectedAssetType === "mcp" || selectedAssetType === "plugin" || isDataProduct) return;
     const contributionId = String(item?.contributionId || "").trim();
     if (!contributionId) return;
-    fetchValidatorStatus({ variables: { contributionId } });
+    fetchValidatorStatus({ variables: { contributionId, lang:selectedLanguage} });
   };
 
   const handleDeploy = async (item, runtime) => {
@@ -1923,7 +1929,7 @@ const mapValidationItemToRunAgent = (item) => {
         }
         toast({
           title: tr("ppl.validation.deployedApprove.deployedAgentFullSuccessTitle", { defaultValue: "Successful" }),
-          description: String(vectorPayload?.statusMessage || publishPayload?.statusMessage || "").trim() || undefined,
+          description: tr("ppl.validation.deployedApprove.deployedAgentFullSuccessDesc", { defaultValue: "Success" }),
           variant: "default",
         });
         await refreshReviewPageData();

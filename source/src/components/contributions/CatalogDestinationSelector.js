@@ -131,7 +131,7 @@ export function CatalogDestinationSelector({
           <SelectContent className="bg-card">
             {departmentOptions.map((department) => (
               <SelectItem key={String(department?.departmentId)} value={String(department?.departmentId)}>
-                {String(department?.departmentName || "").replace(/\//g, " ")}
+                {String(department?.departmentDisplayName || department?.display_name || department?.displayName || department?.departmentName || "").replace(/\//g, " ")}
               </SelectItem>
             ))}
           </SelectContent>
