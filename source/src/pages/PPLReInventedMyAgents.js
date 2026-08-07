@@ -119,6 +119,7 @@ export default function PPLReInventedMyAgents() {
         onRun={() => setRunningAgent(asset)}
         onDetails={() => onOpenDetails(asset)}
         hideRun={assetView !== "agents"}
+        hideRating
         showDownload={isDownloadable}
         onDownload={() => (assetView==="plugins" ? handlePluginDownload(asset):handleSkillDownload(asset))}
         fetchFavorite={() => refetchFavoriteAgents()}
