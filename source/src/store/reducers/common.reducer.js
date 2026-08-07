@@ -23,6 +23,8 @@ const initialState = {
   refetchAllSkills: null,
   allDataProductDetails: [],
   refetchAllDataProducts: null,
+  allPluginsDetails: [],
+  refetchAllPlugins: null,
 };
 
 const reducerCommon = (state = initialState, action) => {
@@ -35,6 +37,8 @@ const reducerCommon = (state = initialState, action) => {
       return { ...state, selectedFavorite: action.selectedFavorite };
     case type.ALL_SKILL_DETAILS:
       return { ...state, allSkillDetails: action.allSkillDetails };
+    case type.ALL_PLUGIN_DETAILS:
+      return { ...state, allPluginsDetails: action.allPluginsDetails };
 
     case type.VALIDATOR_STATUS_MAP: {
       const { contribution_id, validation_id, status, timestamp, message } = action.validatorStatusMap;
@@ -120,6 +124,8 @@ const reducerCommon = (state = initialState, action) => {
 
     case type.REFETCH_ALL_DATA_PRODUCTS:
       return { ...state, refetchAllDataProducts: action.refetchAllDataProducts };
+    case type.REFETCH_ALL_PLUGINS:
+      return { ...state, refetchAllPlugins: action.refetchAllPlugins };
 
     default:
       return state;

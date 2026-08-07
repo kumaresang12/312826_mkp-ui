@@ -52,18 +52,25 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
   });
   const [search, setSearch] = useState('');
   const { groups = [] } = useSelector((state) => state.UserReducer);
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const usergroups = groups;
   const { toast } = useToast();
   const [runReviewContribution, { loading: reviewFromDashboardLoading }] = useMutation(reviewContribution);
   const [runReviewSkillContribution, { loading: reviewSkillFromDashboardLoading }] = useMutation(reviewSkillContribution);
   const [runReviewPluginContribution, { loading: reviewPluginFromDashboardLoading }] = useMutation(reviewPluginContribution);
   const { data: countResponse, error: countError, loading: countLoading } = useQuery(fetchContributionCount, { fetchPolicy: "no-cache" });
-  const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, { fetchPolicy: "no-cache" });
+  const { data: departmentResponse, error: departmentError, loading: departmentLoading, refetch: refetchByDepartment } = useQuery(fetchContributionByDepartment, {
+    fetchPolicy: "no-cache",
+    variables: { lang: selectedLanguage },
+  });
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
     fetchPolicy: "no-cache",
-    variables: { lang: i18n?.language || "en" },
+    variables: { lang: selectedLanguage },
   });
-  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, { fetchPolicy: "no-cache" });
+  const { data: assetTypesResponse } = useQuery(fetchAssetTypesQuery, {
+    fetchPolicy: "no-cache",
+    variables: { lang: selectedLanguage },
+  });
   const activeAssetTypeOptions = useMemo(() => {
     const rows = assetTypesResponse?.fetchAssetTypes?.data;
     const list = Array.isArray(rows) ? rows : (rows && typeof rows === "object" ? Object.values(rows) : []);
@@ -71,6 +78,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       .filter((assetType) => assetType?.isEnabled === true)
       .map((assetType) => {
         const raw = String(assetType?.assetTypeName || "").trim();
+        const displayName = String(assetType?.display_name || assetType?.displayName || raw).trim();
         const normalized = raw.toLowerCase();
         const value =
           normalized === "agents" ? "agent"
@@ -78,7 +86,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
               : normalized === "skills" ? "skill"
                 : normalized === "dataproducts" || normalized === "data product" || normalized === "data products" ? "dataproduct"
                   : normalized;
-        const label = raw;
+        const label = displayName || raw;
         return { value, label };
       })
       .filter((option) => option.value && option.label);
@@ -94,6 +102,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       departments: selectedDept !== "_all" ? [selectedDept] : null,
       statuses: selectedStatus !== "_all" ? [selectedStatus] : null,
       failureTypes: selectedFailure !== "_all" ? [selectedFailure] : null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "agent",
@@ -108,6 +117,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
       mcpName: search || null,
       departments: selectedDept !== "_all" ? [selectedDept] : null,
       statuses: selectedStatus !== "_all" ? [selectedStatus] : null,
+      lang:selectedLanguage
     },
     fetchPolicy: "no-cache",
     skip: selectedAssetType !== "mcp",
@@ -537,13 +547,22 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
         .filter(Boolean)
       : [];
     if (fromGroups.length > 0) {
-      return [...new Set(fromGroups)];
+      return [...new Set(fromGroups)].map((name) => ({ value: name, label: name }));
     }
     const fromDepartmentsApi = (departmentsResponse?.fetchDepartments?.data || [])
       .filter((department) => department?.isActive !== false)
-      .map((department) => String(department?.departmentName || "").replace(/^\/+/, "").trim())
-      .filter(Boolean);
-    return [...new Set(fromDepartmentsApi)];
+      .map((department) => {
+        const value = String(department?.departmentName || "").replace(/^\/+/, "").trim();
+        const label = String(department?.display_name || department?.displayName || department?.departmentName || "").replace(/^\/+/, "").trim();
+        return { value, label: label || value };
+      })
+      .filter((opt) => opt.value);
+    const seen = new Set();
+    return fromDepartmentsApi.filter((opt) => {
+      if (seen.has(opt.value)) return false;
+      seen.add(opt.value);
+      return true;
+    });
   }, [departmentsResponse, usergroups]);
 
   const departmentSummaries = useMemo(() => departmentRows.map((item) => {
@@ -791,7 +810,7 @@ export function ContributionDashboard({ user = "", baseRoute = "/reinv-engineeri
               </SelectTrigger>
               <SelectContent className="bg-card">
                 <SelectItem value="_all">{tr("ppl.registerActivate.dashboard.filters.department.all", { defaultValue: "All Departments" })}</SelectItem>
-                {departmentOptions.map((department) => <SelectItem key={department} value={department}>{department}</SelectItem>)}
+                {departmentOptions.map((department) => <SelectItem key={department.value} value={department.value}>{department.label}</SelectItem>)}
               </SelectContent>
             </Select>
             <Select value={selectedStatus} onValueChange={(v) => setSelectedStatus(v)}>

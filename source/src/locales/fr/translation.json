@@ -2,6 +2,9 @@
   "common": {
     "language": "Langue",
     "changeLanguage": "Changer de langue",
+    "signedIn": "Connecté",
+    "logout": "Déconnexion",
+    "publisher": "Éditeur",
     "collapse": "Réduire",
     "expand": "Développer",
     "noPermission": "Le rôle utilisateur actuel ne dispose pas des autorisations requises pour effectuer cette action.",
@@ -133,6 +136,7 @@
     "closeMessage": "Fermer le message",
     "reject": "Rejeter",
     "activate": "Activer",
+    "deactivate": "Désactiver",
     "asset": "Actif",
     "contributor": "Contributeur",
     "deployment": "Déploiement",
@@ -177,7 +181,13 @@
       "hour": "h",
       "day": "d"
     },
-    "unknown": "Unknown"
+    "unknown": "Inconnu",
+    "yes": "Oui",
+    "no": "Non",
+    "true": "Vrai",
+    "false": "Faux",
+    "validate": "Valider",
+    "review": "Réviser"
   },
   "ppl": {
     "brand": {
@@ -204,7 +214,7 @@
     "landing": {
       "header": {
         "title": "Reinvention",
-        "subtitle": "Marketplace"
+        "subtitle": "Marché"
       },
       "hero": {
         "title": "Découvrez, comparez et lancez des agents IA d’entreprise depuis un marketplace sélectionné.",
@@ -367,7 +377,7 @@
     "sidebar": {
       "main": "Principal",
       "browseByCategories": "Parcourir par catégories",
-      "marketplace": "Marketplace",
+      "marketplace": "Marché",
       "myAgents": "Mes agents",
       "registerActivate": "Enregistrer et activer",
       "reviewActivate": "Examiner et activer",
@@ -490,8 +500,10 @@
         "provideAssetDetails": "Fournir les détails de l’actif",
         "selectContributionMode": "Sélectionner le mode de contribution",
         "provideAgentDetails": "Fournir les détails de l’agent et les métriques ROI",
+        "provideDataProductDetails": "Fournir les détails du produit de données",
         "reviewValidationResults": "Revoir les résultats de validation",
-        "provideMcpDetails": "Fournir les détails MCP"
+        "provideMcpDetails": "Fournir les détails MCP",
+        "provideSkillDetails": "Fournir les détails de la compétence"
       },
       "bulkUpload": {
         "title": "Import en masse",
@@ -528,13 +540,155 @@
         "title": {
           "packagedagent": "Téléverser le manifeste de l’agent",
           "deployed": "Enregistrer un agent déployé",
-          "sourcecode": "Téléverser le code source"
+          "sourcecode": "Téléverser le code source",
+          "sourcecodeSkill": "Télécharger le Code Source de la Compétence",
+          "dataproduct": "Téléverser un produit de données"
         },
         "subtitle": "Fournissez les informations requises pour enregistrer votre agent"
+      },
+      "dataproduct": {
+        "step4": {
+          "subtitle": "Téléversez le manifeste et enregistrez votre produit de données"
+        },
+        "basic": {
+          "name": "Nom", "namePh": "ex., Analyse des compétences de parcours de rôle",
+          "version": "Version", "versionPh": "ex., 1.0.0",
+          "description": "Description", "descriptionPh": "Décrivez ce que fait votre produit de données...",
+          "dataProductType": "Type de produit de données", "dataProductTypePh": "Sélectionner le type de produit de données",
+          "typeSource": "Source", "typeConsumption": "Consommation", "typeAggregate": "Agrégé",
+          "valueProposition": "Proposition de valeur", "valuePropositionPh": "Saisissez votre proposition de valeur",
+          "frequency": "Fréquence", "frequencyPh": "ex., Quotidienne, Hebdomadaire, Mensuelle, Personnalisée",
+          "customFrequency": "Fréquence personnalisée", "customFrequencyPh": "Saisissez votre fréquence personnalisée",
+          "publisher": "Éditeur", "publisherPh": "Saisir l'éditeur",
+          "license": "Licence", "licensePh": "Saisir votre licence",
+          "department": "Département", "departmentPh": "Saisir votre département",
+          "lastUpdated": "Dernière mise à jour", "lastUpdatedPh": "ex., 2023-08-15",
+          "function": "Fonction", "functionPh": "Saisir la fonction du produit",
+          "reinventionPartner": "Partenaire ReInvention", "reinventionPartnerPh": "Saisir le partenaire ReInvention",
+          "industry": "Industrie", "industryPh": "ex. Banque, Santé, Commerce de détail",
+          "dataType": "Type de données", "dataTypePh": "ex., Tiers, Client, Accenture"
+        },
+        "schema": {
+          "dataElements": "Éléments de données",
+          "businessTerm": "Terme métier", "businessTermPh": "ex., ID client",
+          "criticalDataElement": "Élément de données critique",
+          "systemOfRecord": "Système d'enregistrement", "systemOfRecordPh": "ex., SAP, Salesforce",
+          "derived": "Dérivé",
+          "defaultValue": "Valeur par défaut", "defaultValuePh": "ex., N/A",
+          "validValues": "Valeurs valides", "validValuesPh": "ex., Actif, Inactif",
+          "description": "Description", "descriptionPh": "Décrire cet élément de données...",
+          "dataQualityRules": "Règles de qualité des données", "addRule": "Ajouter une règle",
+          "elementName": "Nom de l'élément", "elementNamePh": "ex., Âge du client",
+          "ruleDescription": "Description", "ruleDescriptionPh": "Décrire la règle de qualité...",
+          "attributeType": "Type d'attribut", "attributeTypePh": "ex., Chaîne, Entier",
+          "pii": "PII",
+          "sourceSystem": "Système source", "sourceSystemPh": "ex., SAP, Oracle",
+          "dimension": "Dimension", "dimensionPh": "ex., Complétude, Précision, Actualité, Unicité, Validité, Cohérence",
+          "rule": "Règle", "rulePh": "Définir la règle de qualité...",
+          "metrics": "Métriques",
+          "metricsName": "Nom", "metricsNamePh": "ex., Taux de rétention client",
+          "metricsCategory": "Catégorie", "metricsCategoryPh": "ex., KPI métier",
+          "metricsDescription": "Description", "metricsDescriptionPh": "Décrire cette métrique...",
+          "metricsGranularity": "Granularité", "metricsGranularityPh": "ex., Quotidien, Mensuel",
+          "metricsDerivedFrom": "Dérivé de", "metricsDerivedFromPh": "ex., Tables des commandes et des revenus",
+          "metricsComputationLogic": "Logique de calcul", "metricsComputationLogicPh": "ex., clients_fidèles / total_clients",
+          "ruleLabel": "Règle"
+        },
+        "lineage": {
+          "title": "Traçabilité",
+          "sourceSystem": "Système source", "sourceSystemPh": "ex., SAP",
+          "sourceSchema": "Schéma source", "sourceSchemaPh": "ex., dbo",
+          "sourceTable": "Table source", "sourceTablePh": "ex., customer_master",
+          "sourceField": "Champ source", "sourceFieldPh": "ex., customer_id",
+          "sourceFunctionalName": "Nom fonctionnel source", "sourceFunctionalNamePh": "ex., Identifiant client",
+          "sourceMetricName": "Nom de métrique source", "sourceMetricNamePh": "ex., Revenu total",
+          "sourceDataType": "Type de données source", "sourceDataTypePh": "ex., VARCHAR",
+          "sourcePrecision": "Précision source", "sourcePrecisionPh": "ex., 10",
+          "sourceIsKey": "Source est clé", "sourceNotNull": "Source non nulle",
+          "transformationLogic": "Logique de transformation", "transformationLogicPh": "ex., CASE WHEN statut = 'A' THEN 'Actif'",
+          "errorHandling": "Gestion des erreurs", "errorHandlingPh": "ex., Rediriger vers la table d'erreurs",
+          "joinKey": "Clé de jointure", "joinKeyPh": "ex., customer_id",
+          "transformationComments": "Commentaires de transformation", "transformationCommentsPh": "Ajouter des notes de transformation",
+          "targetSchema": "Schéma cible", "targetSchemaPh": "ex., enrichi",
+          "targetTable": "Table cible", "targetTablePh": "ex., dim_customer",
+          "targetBusinessFieldName": "Nom du champ métier cible", "targetBusinessFieldNamePh": "ex., Nom du client",
+          "targetTechnicalFieldName": "Nom du champ technique cible", "targetTechnicalFieldNamePh": "ex., cust_nm",
+          "targetDescription": "Description cible", "targetDescriptionPh": "Décrire le champ cible",
+          "targetTechnicalAlias": "Alias technique cible", "targetTechnicalAliasPh": "ex., c_nm",
+          "targetFormat": "Format cible", "targetFormatPh": "ex., YYYY-MM-DD",
+          "targetLength": "Longueur cible", "targetLengthPh": "ex., 255",
+          "targetDataType": "Type de données cible", "targetDataTypePh": "ex., DECIMAL",
+          "targetPrecision": "Précision cible", "targetPrecisionPh": "ex., 10",
+          "targetIsKey": "Cible est clé", "targetNotNull": "Cible non nulle",
+          "pii": "PII",
+          "piiHandling": "Gestion des PII", "piiHandlingPh": "ex., Masqué dans les systèmes en aval",
+          "securityComments": "Commentaires de sécurité", "securityCommentsPh": "Ajouter des notes de sécurité",
+          "errTargetFormatInvalid": "Le format cible doit être au format AAAA-MM-JJ.",
+          "errTargetLengthInvalid": "La longueur cible doit être numérique ou décimale.",
+          "errSourcePrecisionInvalid": "La précision source doit être numérique ou décimale.",
+          "errTargetPrecisionInvalid": "La précision cible doit être numérique ou décimale."
+        },
+        "usecase": {
+          "businessUseCases": "Cas d'usage métier",
+          "captureSubtitle": "Capturez les scénarios métier réels où ce produit de données sera utilisé.",
+          "addUseCase": "Ajouter un cas d'usage",
+          "addClearTitle": "Ajoutez un titre clair et décrivez la valeur métier.",
+          "title": "Titre", "titlePh": "ex., Analyse de l'attrition client",
+          "description": "Description", "descriptionPh": "Expliquez comment ce produit de données sera utilisé, qui en bénéficie et quelle décision métier il soutient...",
+          "errTitleRequired": "Le titre est requis.",
+          "errDescriptionRequired": "La description est requise.",
+          "useCaseLabel": "Cas d'usage",
+          "scenarioLabel": "Scénario"
+        },
+        "audience": {
+          "targetAudience": "Audience cible",
+          "internal": "Interne",
+          "internalDesc": "Pour les employés, les équipes internes et les flux de travail d'entreprise",
+          "consumerFacing": "Orienté consommateur",
+          "consumerFacingDesc": "Pour les utilisateurs externes, les partenaires et les expériences publiques",
+          "errConsumersRequired": "L'audience cible doit être sélectionnée.",
+          "errToastTitle": "Les informations sur l'audience contiennent des erreurs de validation",
+          "errReviewMessage": "Veuillez vérifier les messages au niveau des champs et réessayer."
+        },
+        "governance": {
+          "ownerEnterpriseId": "ID d'entreprise du propriétaire du produit de données", "ownerEnterpriseIdPh": "Saisir l'ID d'entreprise du propriétaire",
+          "dataOwnerEnterpriseId": "ID d'entreprise du propriétaire des données", "dataOwnerEnterpriseIdPh": "Saisir l'ID d'entreprise du propriétaire des données",
+          "dataStewardEnterpriseId": "ID d'entreprise du gestionnaire de données", "dataStewardEnterpriseIdPh": "Saisir l'ID d'entreprise du gestionnaire de données",
+          "status": "Statut", "statusPh": "Saisir le statut",
+          "credentialed": "Accrédité",
+          "sensitiveDataTypes": "Types de données sensibles", "sensitiveDataTypesPh": "ex. PII/NA",
+          "errOwnershipRequired": "Au moins un ID de propriétaire est requis (Propriétaire du produit de données, Propriétaire des données ou Gestionnaire de données).",
+          "errCredentialedRequired": "L'accréditation est requise (Oui ou Non).",
+          "errCredentialedPII": "L'accréditation doit être \"Oui\" lorsque les types de données sensibles incluent des PII.",
+          "errSensitiveRequired": "Au moins un type de données sensibles est requis.",
+          "errToastTitle": "Les informations de gouvernance contiennent des erreurs de validation",
+          "errReviewMessage": "Veuillez vérifier les messages au niveau des champs et réessayer."
+        },
+        "validation": {
+          "completedDesc": "La validation du manifeste du produit de données a été effectuée avec succès.",
+          "outcome": "Résultat",
+          "summary": "Résumé",
+          "riskLevel": "Niveau de risque",
+          "findings": "Résultats",
+          "severityLevel": "Niveau de gravité",
+          "manifestField": "Champ du manifeste",
+          "message": "Message",
+          "suggestedFix": "Correction suggérée",
+          "notAvailable": "Non disponible",
+          "na": "N/A",
+          "noFindings": "Aucun résultat disponible.",
+          "submitFailedTitle": "Échec de la soumission du produit de données",
+          "submitSuccessTitle": "Produit de données ajouté"
+        }
       },
       "formTabs": {
         "technical": "Technique",
         "basic": "Infos de base",
+        "schema": "Schéma",
+        "lineage": "Traçabilité",
+        "usecase": "Cas d'usage",
+        "governance": "Gouvernance",
+        "additionalInfo": "Informations supplémentaires",
         "roi": "ROI & valeur",
         "validation": "Audience",
         "catalogPolicy": "Politique du catalogue",
@@ -680,7 +834,7 @@
         "mcpAuth": {
           "jwt": "JWT",
           "apiKey": "Clé API",
-          "bearerToken": "Bearer Token",
+          "bearerToken": "Jeton Bearer",
           "oauth": "OAuth",
           "basic": "Basique"
         },
@@ -702,7 +856,11 @@
         "mcpPasswordPh": "Mot de passe",
         "capabilitiesDeployed": "Capacités *",
         "mcpAuthType": "Authentification MCP",
-        "mcpJsonFile": "MCP JSON"
+        "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "Protocole de Communication",
+        "communicationProtocolPlaceholder": "Sélectionner le protocole de communication",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP"
       },
       "common": {
         "validationToastDesc": "Veuillez vérifier les messages des champs et réessayer.",
@@ -799,6 +957,94 @@
             "label": "Actifs associés",
             "description": "Liens vers des agents, MCP ou outils associés"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "Médias",
+            "coverImages": "Images de couverture",
+            "demoVideo": "Vidéo de démonstration",
+            "galleryImages": "Images de galerie"
+          },
+          "documentation": {
+            "title": "Documentation",
+            "wiki": "Wiki",
+            "userGuide": "Guide utilisateur",
+            "apiDocumentation": "Documentation API"
+          },
+          "metrics": {
+            "title": "Métriques et analyses",
+            "roiMetrics": "Métriques ROI",
+            "usageMetrics": "Métriques d'utilisation",
+            "slaDefinitions": "Définitions SLA",
+            "costModel": "Modèle de coûts"
+          },
+          "metadata": {
+            "title": "Métadonnées",
+            "ownerContact": "Contact propriétaire",
+            "supportChannel": "Canal de support",
+            "tagsAndKeywords": "Tags et mots-clés",
+            "addTag": "Ajouter un tag ou mot-clé"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "Santé",
+          "readiness": "Préparation",
+          "liveness": "Activité",
+          "path": "Chemin",
+          "method": "Méthode",
+          "initialDelaySeconds": "Délai initial (secondes)",
+          "timeoutSeconds": "Délai d'expiration (secondes)",
+          "expectedStatusCode": "Code de statut attendu",
+          "periodSeconds": "Période (secondes)",
+          "failureThreshold": "Seuil d'échec"
+        },
+        "observability": {
+          "title": "Observabilité",
+          "logging": "Journalisation",
+          "level": "Niveau",
+          "framework": "Framework",
+          "metrics": "Métriques",
+          "tracing": "Traçage"
+        },
+        "monitoring": {
+          "title": "Surveillance",
+          "metricsEndpoint": "Point de terminaison métriques",
+          "logsEndpoint": "Point de terminaison journaux",
+          "tracingEnabled": "Traçage activé",
+          "alerting": "Alertes",
+          "alertingSubtitle": "Les alertes sont activées — configurez les seuils ci-dessous",
+          "errorRate": "Taux d'erreur",
+          "responseTime": "Temps de réponse",
+          "availability": "Disponibilité"
+        },
+        "permissions": {
+          "title": "Permissions",
+          "network": "Réseau",
+          "defaultDenyNetwork": "Réseau refusé par défaut",
+          "dataRetentionDays": "Jours de rétention des données",
+          "dataEncryptionInTransit": "Chiffrement des données en transit",
+          "dataEncryptionAtRest": "Chiffrement des données au repos",
+          "allowNetwork": "Autoriser réseau",
+          "dataClassification": "Classification des données",
+          "logRedaction": "Rédaction des journaux"
+        },
+        "rateLimit": {
+          "title": "Limite de débit",
+          "requestsPerMinute": "Requêtes par minute",
+          "requestsPerHour": "Requêtes par heure",
+          "requestsPerDay": "Requêtes par jour",
+          "burstLimit": "Limite de rafale",
+          "throttleOnExceed": "Limiter en cas de dépassement"
+        },
+        "errorHandling": {
+          "title": "Gestion des erreurs",
+          "retryableStatusCodes": "Codes de statut réessayables",
+          "nonRetryableStatusCodes": "Codes de statut non réessayables",
+          "errorMapping": "Mappage des erreurs",
+          "remove": "Supprimer",
+          "addRow": "Ajouter une ligne"
         }
       },
       "roi": {
@@ -842,17 +1088,25 @@
           "toastTitle": "ROI & valeur contient des erreurs de validation"
         },
         "deployed": {
-          "pricePerRun": "Prix par exécution *",
+          "pricingModel": "Modèle de tarification",
+          "basePrice": "Prix de base",
+          "basePricePh": "ex. 0 $",
+          "pricingOptions": {
+            "usage": "Utilisation",
+            "subscription": "Abonnement",
+            "free": "Gratuit"
+          },
+          "pricePerRun": "Prix par exécution",
           "pricePerRunPh": "ex. 0,15 $",
-          "timeSavedPerRun": "Temps économisé par exécution *",
+          "timeSavedPerRun": "Temps économisé par exécution",
           "timeSavedPerRunPh": "ex. 12 minutes",
-          "estimatedRunsPerMonth": "Exécutions estimées par mois *",
+          "estimatedRunsPerMonth": "Exécutions estimées par mois",
           "estimatedRunsPerMonthPh": "ex. 15000",
-          "estimatedMonthlyPrice": "Prix mensuel estimé *",
+          "estimatedMonthlyPrice": "Prix mensuel estimé",
           "estimatedMonthlyPricePh": "ex. 2250 $",
-          "monthlyManualCost": "Coût manuel mensuel *",
+          "monthlyManualCost": "Coût manuel mensuel",
           "monthlyManualCostPh": "ex. 75000 $",
-          "monthlyManualHours": "Heures manuelles mensuelles *",
+          "monthlyManualHours": "Heures manuelles mensuelles",
           "monthlyManualHoursPh": "ex. 3000 heures"
         }
       },
@@ -877,11 +1131,15 @@
       "source": {
         "repoUrl": "URL du dépôt",
         "noRepoUrl": "Aucune URL de dépôt",
-        "branch": "Branche"
+        "branch": "Branche",
+        "validationGuideLink": "Guide de Validation",
+        "validationGuideTitle": "Guide de Validation",
+        "validationGuideSubtitle": "Exigences et vérifications de validation des compétences"
       },
       "save": {
         "failedTitle": "Échec de l’enregistrement",
         "failedDesc": "Impossible d’enregistrer la contribution.",
+        "duplicateDesc": "Une contribution portant le même nom ou le même chemin existe déjà.",
         "deployedSuccessTitle": "Contribution enregistrée",
         "deployedSuccessDesc": "La contribution de l'agent déployé a été enregistrée.",
         "successTitle": "Contribution enregistrée",
@@ -916,6 +1174,8 @@
         "autoFixable": "Auto-corrigeable",
         "suggestedFix": "Correctif suggéré",
         "fieldSuffixValidation": " Validation",
+        "skillValidationName": "Validation de Compétence",
+        "violationsTitle": "Violations",
         "status": {
           "not_started": "Non démarré",
           "in_progress": "En cours",
@@ -999,6 +1259,59 @@
         "activateModal": {
           "fallbackContribution": "cette contribution"
         },
+        "authModal": {
+          "updateAuthTitle": "Mettre à jour les informations d'authentification",
+          "authTypeLabel": "Type d'authentification",
+          "apiKeyLabel": "Clé API",
+          "apiKeyPlaceholder": "Saisissez la clé API",
+          "apiKeyRequired": "La clé API est requise.",
+          "bearerTokenLabel": "Jeton Bearer",
+          "bearerTokenPlaceholder": "Saisissez le jeton Bearer",
+          "bearerTokenRequired": "Le jeton Bearer est requis.",
+          "jwtLabel": "JWT",
+          "jwtPlaceholder": "Saisissez le JWT",
+          "jwtRequired": "Le JWT est requis.",
+          "clientIdLabel": "ID client",
+          "clientIdPlaceholder": "ID client",
+          "clientIdRequired": "L'ID client est requis.",
+          "clientSecretLabel": "Secret client",
+          "clientSecretPlaceholder": "Secret client",
+          "clientSecretRequired": "Le secret client est requis.",
+          "clientScopeLabel": "Portée du client",
+          "clientScopePlaceholder": "Portée du client",
+          "clientScopeRequired": "La portée du client est requise.",
+          "tokenUrlLabel": "URL du jeton",
+          "tokenUrlPlaceholder": "https://...",
+          "tokenUrlRequired": "L'URL du jeton est requise.",
+          "authTypeMissing": "Le type d'authentification est manquant.",
+          "unsupportedAuthType": "Type d'authentification non pris en charge : {{authType}}.",
+          "contributionMissing": "La contribution sélectionnée est manquante.",
+          "authIdMissing": "ID d'authentification introuvable.",
+          "previousAuthMissing": "Les informations d'authentification précédentes ne sont pas disponibles.",
+          "validate": "Valider",
+          "validating": "Validation en cours...",
+          "fetchFailed": "Échec de la récupération des informations d'authentification",
+          "fetchFailedDesc": "Impossible de récupérer les informations d'authentification. Veuillez réessayer plus tard.",
+          "fetchFailedDefault": "Échec de la récupération des informations d'authentification.",
+          "noAuthFound": "Aucune information d'authentification trouvée pour cet agent.",
+          "updateFailed": "Échec de la mise à jour de l'authentification",
+          "updateFailedDefault": "Impossible de mettre à jour les informations d'authentification.",
+          "rollbackFailed": "Échec de la restauration",
+          "rollbackFailedDesc": "La validation de l'agent a échoué et la restauration des informations d'authentification précédentes a également échoué. Veuillez rouvrir la fenêtre et vérifier les informations d'authentification.",
+          "manifestFetchFailed": "Échec de la récupération du manifeste",
+          "manifestFetchFailedDesc": "Impossible de récupérer le manifeste pour la validation.",
+          "manifestParseError": "Impossible d'analyser le manifeste récupéré depuis le stockage d'objets.",
+          "validationTypeMissing": "Type de validation manquant",
+          "validationTypeUndetermined": "Impossible de déterminer si cet agent est compatible avec A2A ou MCP.",
+          "validationFailed": "Échec de la validation de l'agent",
+          "validationFailedDesc": "La validation de l'agent a échoué en raison d'informations d'authentification invalides.",
+          "validationSucceeded": "Validation de l'agent réussie",
+          "validationSuccessDesc": "Les informations d'authentification ont été mises à jour et la validation de l'agent a été effectuée avec succès.",
+          "validationSectionLabel": "Validation",
+          "recommendedActions": "Actions recommandées",
+          "showValue": "Afficher la valeur",
+          "hideValue": "Masquer la valeur"
+        },
         "contributionTypes": {
           "manifest": "Manifeste",
           "deployed": "Déployé",
@@ -1069,28 +1382,37 @@
       },
       "runtime": {
         "errors": {
-          "runtimesNetwork": "Impossible de charger les runtimes.",
-          "runtimesMalformed": "Réponse des runtimes invalide ou incomplète.",
-          "runtimesFailed": "Impossible de charger les runtimes.",
+          "runtimesNetwork": "Impossible de charger les environnements d'exécution.",
+          "runtimesMalformed": "Réponse des environnements d'exécution invalide ou incomplète.",
+          "runtimesFailed": "Impossible de charger les environnements d'exécution.",
           "loadFailed": "Impossible de charger les contrôles de conformité.",
           "loadFailedTitle": "Échec du chargement"
         },
-        "deployedInfo": "Sélectionnez un runtime pour charger les contrôles de conformité de votre département avant la validation.",
-        "selectLabel": "Sélectionner un runtime",
-        "loadingRuntimes": "Chargement des runtimes...",
-        "loadingRuntimesShort": "Chargement des runtimes...",
+        "deployedInfo": "Sélectionnez un environnement d'exécution pour charger les contrôles de conformité de votre département avant la validation.",
+        "selectLabel": "Sélectionner l'environnement d'exécution",
+        "loadingRuntimes": "Chargement des environnements d'exécution...",
+        "loadingRuntimesShort": "Chargement des environnements d'exécution...",
         "loadingCompliance": "Chargement...",
         "complianceReady": "Contrôles de conformité chargés.",
-        "noRuntimesError": "Runtimes indisponibles",
-        "noRuntimesListed": "Aucun runtime disponible",
-        "placeholder": "Choisir un runtime",
-        "emptyRuntimeList": "Aucun runtime n'a été renvoyé. Réessayez plus tard ou contactez le support.",
+        "noRuntimesError": "Environnements d'exécution indisponibles",
+        "noRuntimesListed": "Aucun environnement d'exécution disponible",
+        "placeholder": "Choisir un environnement d'exécution",
+        "emptyRuntimeList": "Aucun environnement d'exécution n'a été renvoyé. Réessayez plus tard ou contactez le support.",
         "options": {
+          "externalAgent": "Agent externe",
           "default": "Par défaut",
           "kubernetes": "Kubernetes",
           "amazonBedrock": "Amazon Bedrock",
-          "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "azureAiAgentService": "Service d’agents IA Azure",
+          "vertexAiAgentBuilder": "Générateur d’agents Vertex IA",
+          "bedrockEnvironment": "Environnement d'exécution Amazon Bedrock",
+          "demonstrationRuntime": "Environnement d'exécution de démonstration",
+          "googleVertexAi": "Google Vertex IA",
+          "azureOpenAiRuntime": "Environnement d'exécution Azure OpenAI",
+          "customRuntime": "Environnement d'exécution personnalisé",
+          "internalAgent": "Agent interne",
+          "demo2ExecutionEnvironment": "Environnement d'exécution de démonstration 2",
+          "demo3ExecutionEnvironment": "Environnement d'exécution de démonstration 3"
         },
         "loadSuccessTitle": "Contrôles de conformité chargés",
         "loadSuccessDesc": "Les données de conformité sont prêtes pour ce département.",
@@ -1236,7 +1558,9 @@
             "descriptionMin": "La description doit contenir au moins 300 caracteres.",
             "domainRequired": "Selectionnez au moins un domaine.",
             "departmentRequired": "Le departement est obligatoire.",
-            "capabilitiesRequired": "Ajoutez au moins une capacite."
+            "capabilitiesRequired": "Ajoutez au moins une capacite.",
+            "capabilityMaxLength": "Chaque capacité doit comporter 50 caractères ou moins.",
+            "capabilityDuplicate": "Capacité déjà ajoutée."
           }
         },
         "connectionDetails": {
@@ -1269,6 +1593,7 @@
           "settings": {
             "connectionTimeout": "Delai d expiration de connexion",
             "requestTimeout": "Delai d expiration de requete",
+            "sseReadTimeout": "Delai d expiration de requete SSE",
             "retryAttempts": "Tentatives de nouvelle tentative",
             "retryDelay": "Delai de nouvelle tentative",
             "cacheEnabled": "Cache active",
@@ -1296,6 +1621,82 @@
           "failedDesc": "La validation de connexion a echoue.",
           "successTitle": "Connexion validee",
           "successDesc": "La validation de connexion MCP a reussi."
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "Contribuer une competence",
+        "bannerSubtitle": "Choisissez comment vous souhaitez contribuer votre competence",
+        "packaged": {
+          "title": "Competence empaquetee",
+          "description": "Telecharger un artefact de competence empaquetee pour l'enregistrement"
+        },
+        "deployed": {
+          "title": "Competence deployee",
+          "description": "Enregistrer une competence deployee existante avec validation de l'endpoint"
+        },
+        "sourcecode": {
+          "title": "Code source",
+          "description": "Telecharger le code source de la competence pour construction et deploiement geres par la plateforme"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "Enregistrer une competence deployee",
+            "sourcecode": "Telecharger le code source de la competence"
+          },
+          "subtitle": {
+            "default": "Fournissez les informations requises pour enregistrer votre competence",
+            "deployed": "Fournissez les informations requises pour enregistrer votre competence deployee"
+          }
+        },
+        "basic": {
+          "name": "Nom de la competence",
+          "namePlaceholder": "ex. Compétence de résumé d'incident",
+          "descriptionPlaceholder": "Décrivez ce que fait votre compétence...",
+          "version": "Version",
+          "executable": "Executable",
+          "errors": {
+            "nameRequired": "Le nom de la competence est obligatoire.",
+            "versionRequired": "La version est obligatoire.",
+            "versionFormat": "La version doit être au format 1.0.0.",
+            "capabilitiesRequired": "Ajoutez au moins une capacité.",
+            "capabilityMaxLength": "Chaque capacité doit comporter 50 caractères ou moins.",
+            "capabilityDuplicate": "Capacité déjà ajoutée."
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "URL de base",
+          "requestProtocol": "Protocole de requete",
+          "healthEndpoint": "Endpoint de sante",
+          "healthMethod": "Methode de sante",
+          "discoveryEndpoint": "Endpoint de decouverte",
+          "discoveryMethod": "Methode de decouverte",
+          "invokeEndpoint": "Endpoint d'invocation",
+          "invokeMethod": "Methode d'invocation",
+          "inputSchema": "Schema d'entree",
+          "outputSchema": "Schema de sortie",
+          "errors": {
+            "baseUrlRequired": "L'URL de base est obligatoire.",
+            "healthEndpointRequired": "L'endpoint de sante est obligatoire.",
+            "healthMethodRequired": "La methode de sante est obligatoire.",
+            "discoveryEndpointRequired": "L'endpoint de decouverte est obligatoire.",
+            "discoveryMethodRequired": "La methode de decouverte est obligatoire.",
+            "invokeEndpointRequired": "L'endpoint d'invocation est obligatoire.",
+            "invokeMethodRequired": "La methode d'invocation est obligatoire."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "Validez la connectivite de la competence et decouvrez les endpoints disponibles."
+        },
+        "validate": {
+          "successTitle": "Validation reussie",
+          "successDesc": "La validation de la competence a reussi.",
+          "failedTitle": "Validation echouee",
+          "failedDesc": "La validation de la competence a echoue."
+        },
+        "review": {
+          "missingSkillId": "L'ID de la competence est manquant. Enregistrez la contribution avant de soumettre pour revision."
         }
       }
     },
@@ -1386,6 +1787,7 @@
       "title": "Tableau de bord de validation",
       "subtitle": "Examiner et valider les actifs soumis",
       "summary": {
+        "total": "Total des revues",
         "pending": "En attente",
         "approved": "Approuvé",
         "needsChanges": "Modifications requises",
@@ -1440,6 +1842,10 @@
         "passed": "Validé",
         "warning": "Avertissement",
         "failed": "Échoué"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Réussi",
+        "deployedAgentFullSuccessDesc": "Succès"
       },
       "fixBadge": "Corriger",
       "fixPrefix": "Corriger :",
@@ -1560,6 +1966,24 @@
       "enterpriseTier": "Offre entreprise",
       "costBreakdown": "Détail des coûts",
       "noCostBreakdownAvailable": "Aucun détail des coûts disponible",
+      "costBreakdownItems": {
+        "compute": "Calcul",
+        "Compute": "Calcul",
+        "apiCalls": "Appels API",
+        "Api Calls": "Appels API",
+        "storage": "Stockage",
+        "Storage": "Stockage",
+        "support": "Support",
+        "Support": "Support",
+        "infrastructure": "Infrastructure",
+        "licensing": "Licences",
+        "maintenance": "Maintenance",
+        "training": "Formation",
+        "integration": "Intégration",
+        "data": "Données",
+        "network": "Réseau",
+        "security": "Sécurité"
+      },
       "noPricingAvailable": "Aucune information tarifaire disponible",
       "noPricingProvided": "Aucune information tarifaire n’a été fournie pour cet agent.",
       "noRoiDataAvailable": "Aucune donnée ROI disponible",
@@ -1570,6 +1994,8 @@
       "allReleasesFor": "Toutes les versions de {{name}}",
       "noVersionHistoryAvailable": "Aucun historique des versions disponible",
       "noVersionInfoProvided": "Aucune information de version n’a été fournie pour cet agent.",
+      "comingSoon": "Bientôt disponible",
+      "versionsComingSoon": "L'historique des versions sera bientôt disponible.",
       "noComplianceDataAvailable": "Aucune donnée de conformité disponible",
       "noComplianceProvided": "Aucune information de conformité n’a été fournie pour cet agent.",
       "sections": {
@@ -1585,11 +2011,17 @@
       },
       "exec": {
         "initialize": "Initialiser",
+        "initializeDesc": "Charger la configuration de {{name}}",
         "authenticate": "Authentifier",
+        "authenticateDesc": "Valider les identifiants et les permissions",
         "connect": "Connecter",
+        "connectDesc": "Se connecter à {{integration}}",
         "process": "Traiter",
+        "processDesc": "Exécuter le pipeline d'analyse principal",
         "validate": "Valider",
-        "output": "Sortie"
+        "validateDesc": "Exécuter les vérifications de conformité et de qualité",
+        "output": "Sortie",
+        "outputDesc": "Générer les résultats et notifications"
       },
       "techDocs": {
         "apiReference": "Référence API",
@@ -1616,6 +2048,9 @@
         "impactSummary": "Résumé de l’impact ROI",
         "noSummaryAvailable": "Aucun résumé disponible."
       },
+      "versionChanges": {
+        "improvedFaultDetection": "Amélioration de 12 % de la précision de détection des pannes"
+      },
       "versionStatus": {
         "current": "Actuelle",
         "stable": "Stable",
@@ -1627,8 +2062,7 @@
         "failed": "Échouée"
       }
     },
-    "chat": {
-      "suggestedQuestions": "Questions suggérées",
+    "chat": {"online": "En ligne","sessions": "Sessions","untitledChat": "Discussion sans titre","newSession": "Nouvelle session","sessionLimitReached": "Limite de sessions atteinte ({{max}} max). Supprimez une session pour en démarrer une nouvelle.","suggestedQuestions": "Questions suggérées",
       "typeAnswerOrClickOption": "Saisissez votre réponse ou cliquez sur une option...",
       "askAnything": "Demandez n’importe quoi à {{name}}..."
     },
@@ -1740,7 +2174,7 @@
       "subtitle": "Contrôlez quelles sections et quels liens apparaissent dans la barre latérale de la marketplace {{tenant}}",
       "items": {
         "marketplace": {
-          "label": "Marketplace",
+          "label": "Marché",
           "help": "Page d’accueil de la marketplace"
         },
         "my-agents": {
