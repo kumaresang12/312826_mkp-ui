@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 
 /**
  * Loads compliance checks (fetchActiveValidations) when runtime and department are set.
@@ -14,6 +15,8 @@ export function useDeployedAgentRuntimeCompliance({
 }) {
   const [complianceLoaded, setComplianceLoaded] = useState(false);
   const [loadError, setLoadError] = useState("");
+
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
 
   useEffect(() => {
     if (!String(selectedRuntime || "").trim()) {
@@ -38,6 +41,7 @@ export function useDeployedAgentRuntimeCompliance({
             departmentId,
             assetType: "Agent",
             contributionType: "source_code",
+            lang:selectedLanguage
           },
         });
         if (cancelled) return;

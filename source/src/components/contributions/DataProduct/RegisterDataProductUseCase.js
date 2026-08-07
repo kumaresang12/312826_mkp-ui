@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useTranslation } from 'react-i18next';
 import {
   Trash2,
   Plus,
@@ -13,6 +14,7 @@ import { useState, forwardRef, useImperativeHandle, useEffect,useRef } from "rea
 import { DATA_PRODUCT_AUDIENCE_INFO } from "./RegisterDataProductHelpers";
 
 const RegisterDataProductUseCase = forwardRef(({ initialData = null, onDataChange }, ref) => {
+  const { t: tr } = useTranslation();
   const [useCaseInfo, setUseCaseInfo] = useState(() => ({
     consumers: "",
     usecases: structuredClone(DATA_PRODUCT_AUDIENCE_INFO.usecases),
@@ -56,11 +58,11 @@ const RegisterDataProductUseCase = forwardRef(({ initialData = null, onDataChang
   const firstUseCase = useCaseInfo.usecases[0];
 
   if (!firstUseCase?.title?.trim()) {
-    errors.title = "Title is required.";
+    errors.title = tr('ppl.registerActivate.dataproduct.usecase.errTitleRequired', { defaultValue: 'Title is required.' });
   }
 
   if (!firstUseCase?.description?.trim()) {
-    errors.description = "Description is required.";
+    errors.description = tr('ppl.registerActivate.dataproduct.usecase.errDescriptionRequired', { defaultValue: 'Description is required.' });
   }
 
   setUseCaseErrors(errors);
@@ -130,21 +132,20 @@ const RegisterDataProductUseCase = forwardRef(({ initialData = null, onDataChang
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-primary" />
-              <Label>Business Use Cases</Label>
+              <Label>{tr('ppl.registerActivate.dataproduct.usecase.businessUseCases', { defaultValue: 'Business Use Cases' })}</Label>
               <Badge variant="secondary" className="text-xs">
                 {useCaseInfo.usecases.length}
               </Badge>
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Capture the real business scenarios where this data product will
-              be used.
+              {tr('ppl.registerActivate.dataproduct.usecase.captureSubtitle', { defaultValue: 'Capture the real business scenarios where this data product will be used.' })}
             </p>
           </div>
 
           <Button type="button" variant="outline" size="sm" onClick={addUseCase}>
             <Plus className="mr-2 h-4 w-4" />
-            Add Use Case
+            {tr('ppl.registerActivate.dataproduct.usecase.addUseCase', { defaultValue: 'Add Use Case' })}
           </Button>
         </div>
 
@@ -163,15 +164,15 @@ const RegisterDataProductUseCase = forwardRef(({ initialData = null, onDataChang
                   <div>
                     <div className="flex items-center gap-2">
                       <h4 className="text-sm font-semibold text-foreground">
-                        Use Case {index + 1}
+                        {tr('ppl.registerActivate.dataproduct.usecase.useCaseLabel', { defaultValue: 'Use Case' })} {index + 1}
                       </h4>
                       <Badge variant="outline" className="text-xs">
-                        Scenario
+                        {tr('ppl.registerActivate.dataproduct.usecase.scenarioLabel', { defaultValue: 'Scenario' })}
                       </Badge>
                     </div>
 
                     <p className="text-xs text-muted-foreground">
-                      Add a clear title and describe the business value.
+                      {tr('ppl.registerActivate.dataproduct.usecase.addClearTitle', { defaultValue: 'Add a clear title and describe the business value.' })}
                     </p>
                   </div>
                 </div>
@@ -192,9 +193,9 @@ const RegisterDataProductUseCase = forwardRef(({ initialData = null, onDataChang
               <div className="grid gap-4">
                 {/* Title */}
                 <div className="space-y-2">
-                  <Label>Title</Label>
+                  <Label>{tr('ppl.registerActivate.dataproduct.usecase.title', { defaultValue: 'Title' })}</Label>
                 <Input
-                placeholder="e.g., Customer churn analysis"
+                placeholder={tr('ppl.registerActivate.dataproduct.usecase.titlePh', { defaultValue: 'e.g., Customer churn analysis' })}
                 value={usecase.title}
                 onChange={(e) => {
                     updateUseCase(index, "title", e.target.value);
@@ -219,11 +220,11 @@ const RegisterDataProductUseCase = forwardRef(({ initialData = null, onDataChang
                 {/* Description */}
                 {/* Description */}
             <div className="space-y-2">
-            <Label>Description</Label>
+            <Label>{tr('ppl.registerActivate.dataproduct.usecase.description', { defaultValue: 'Description' })}</Label>
 
             <Textarea
                 rows={4}
-                placeholder="Explain how this data product will be used, who benefits from it, and what business decision it supports..."
+                placeholder={tr('ppl.registerActivate.dataproduct.usecase.descriptionPh', { defaultValue: 'Explain how this data product will be used, who benefits from it, and what business decision it supports...' })}
                 value={usecase.description}
                 onChange={(e) => {
                 updateUseCase(index, "description", e.target.value);

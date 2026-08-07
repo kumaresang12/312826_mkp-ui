@@ -604,6 +604,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   // selection and the Upload Data Product form. This flag toggles between them.
   const [isDataProductUploadReady, setIsDataProductUploadReady] = useState(false);
   const [activeFormTab, setActiveFormTab] = useState("technical");
+  const formTabsListRef = useRef(null);
   const [isCapabilityInputOpen, setIsCapabilityInputOpen] = useState(false);
   const [capabilityInput, setCapabilityInput] = useState("");
   const [manifestFileName, setManifestFileName] = useState("");
@@ -713,6 +714,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const encryptedContributionIdFromPath = validationRouteMatch?.[2] ? decodeURIComponent(validationRouteMatch[2]) : "";
   const encryptedContributionIdFromPackagePath = packageRouteMatch?.[2] ? decodeURIComponent(packageRouteMatch[2]) : "";
   const routeAssetTypeFromSourceFlow = String(validationRouteMatch?.[1] || packageRouteMatch?.[1] || "").trim().toLowerCase();
+  const selectedLanguage = useSelector((state) => state?.commonReducer?.currentLang);
   const currentStep = normalizedPath.endsWith("/asset/dataproduct")
     ? (isDataProductUploadReady ? 4 : 2)
     : validationRouteMatch
@@ -974,6 +976,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     Number.isFinite(parsedCatalogDepartmentId) &&
     parsedCatalogDepartmentId > 0;
   const { data: assetTypeData, loading: assetTypesLoading, error: assetTypesError } = useQuery(fetchAssetTypesQuery, {
+    variables:{ lang: selectedLanguage},
     fetchPolicy: "no-cache",
     skip: !shouldFetchAssetTypes,
   });
@@ -1029,7 +1032,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
   const { data: catalogDataResponse, loading: catalogDataLoading, error: catalogDataError } = useQuery(fetchDepartmentCatalogQuery, {
     fetchPolicy: "no-cache",
     skip: !shouldFetchCatalogData,
-    variables: { departmentId: parsedCatalogDepartmentId },
+    variables: { departmentId: parsedCatalogDepartmentId, lang: selectedLanguage },
   });
   const fetchedCatalogData = useMemo(() => {
     const payload = catalogDataResponse?.fetchDepartmentCatalog?.data;
@@ -1041,13 +1044,14 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     return [];
   }, [catalogDataResponse]);
   const { data: domainsResponse } = useQuery(fetchDomainsQuery, {
+    variables:{ lang: selectedLanguage},
     fetchPolicy: "no-cache",
     skip: !(currentStep === 4),
   });
   const { data: departmentsResponse } = useQuery(fetchDepartmentsQuery, {
     fetchPolicy: "no-cache",
     skip: !(currentStep === 2 || currentStep === 4),
-    variables: { lang: i18n?.language || "en" },
+    variables: { lang: selectedLanguage },
   });
   const { data: runtimesResponse } = useQuery(fetchRuntimesQuery, {
     fetchPolicy: "no-cache",
@@ -1062,6 +1066,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
           ...department,
           departmentId: department?.departmentId ?? department?.id ?? department?.deptId ?? department?.value,
           departmentName: department?.departmentName ?? department?.name ?? department?.label ?? "",
+          departmentDisplayName: String(department?.display_name || department?.displayName || department?.departmentName || department?.name || department?.label || "").trim(),
         }))
         .filter(
           (department) =>
@@ -1247,7 +1252,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     selectedMode === "sourcecode" &&
     !!normalizedContributionId;
   const { data: validatorStatusResponse, error: validatorStatusError, loading: validatorStatusLoading, refetch: refetchValidatorStatus } = useQuery(fetchValidatorStatusQuery, {
-    variables: { contributionId: normalizedContributionId },
+    variables: { contributionId: normalizedContributionId, lang:selectedLanguage},
     fetchPolicy: "no-cache",
     notifyOnNetworkStatusChange: true,
     skip: !shouldFetchValidatorStatus,
@@ -1810,6 +1815,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       variables: {
         filePath,
         fileName: "manifest.json",
+        lang: selectedLanguage
       },
     })
       .then((response) => {
@@ -2288,9 +2294,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
         departmentId,
         assetType: selectedAssetType === "skill" ? "Skill" : "Agent",
         contributionType: "source_code",
+        lang:selectedLanguage
       },
     });
-  }, [activeFormTab, currentStep, fetchComplianceChecks, selectedAssetType, selectedDepartmentApiId, selectedMode]);
+  }, [activeFormTab, currentStep, fetchComplianceChecks, selectedAssetType, selectedDepartmentApiId, selectedMode, selectedLanguage]);
 
   const handleTopTabSwitch = (value) => {
     if (value === "dashboard") {
@@ -5230,6 +5237,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
     };
     if (!isSkillSourceFlow) {
       manifestPayload.lastUpdated = new Date().toISOString();
+    } else {
+      const resolvedSkillLastUpdated = String(
+        manifestPayload.lastUpdated || manifestPayload.last_updated || ""
+      ).trim() || new Date().toISOString();
+      manifestPayload.lastUpdated = resolvedSkillLastUpdated;
+      delete manifestPayload.last_updated;
     }
     if (!isDeployedAgentMode(selectedMode)) {
       manifestPayload.assetType = selectedAssetType === "skill" ? "Skill" : selectedAssetType === "plugin" ? "Plugin" : "Agent";
@@ -5382,6 +5395,12 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
       }
     })();
     const cleanedManifestPayload = removeManifestCommentKeys(manifestPayload);
+    if (isSkillSourceFlow && cleanedManifestPayload && typeof cleanedManifestPayload === "object") {
+      if (!cleanedManifestPayload.lastUpdated && cleanedManifestPayload.last_updated) {
+        cleanedManifestPayload.lastUpdated = String(cleanedManifestPayload.last_updated).trim();
+      }
+      delete cleanedManifestPayload.last_updated;
+    }
     const fallbackCatalogIdsFromSelection = Object.keys(selectedCatalogMap || {})
       .map((sectionId) => Number.parseInt(String(sectionId || ""), 10))
       .filter(Number.isFinite);
@@ -6234,7 +6253,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                     </CardTitle>
                     <CardDescription>
                       {isSkillSourceFlow
-                        ? tr("ppl.registerActivate.skill.step4.subtitle", {
+                        ? tr("ppl.registerActivate.skill.step4.subtitle.default", {
                           defaultValue: "Provide the required information to register your skill",
                         })
                         : selectedAssetType === "dataproduct"
@@ -6257,22 +6276,10 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                       </div>
                     )}
                     <Tabs value={activeFormTab} onValueChange={handleFormTabChange} className="w-full">
-                      <TabsList
-                        className={cn(
-                          "grid w-full",
-                          isDataProductFlow && formTabOrder.length === 3
-                            ? "grid-cols-3"
-                            : isDeployedAgentMode(selectedMode) && formTabOrder.length === 7
-                              ? "grid-cols-7"
-                              : isDeployedAgentMode(selectedMode) && formTabOrder.length === 5
-                                ? "grid-cols-5"
-                                : formTabOrder.length === 5
-                                  ? "grid-cols-5"
-                                  : formTabOrder.length === 4
-                                    ? "grid-cols-4"
-                                    : "grid-cols-7"
-                        )}
-                      >
+                      <div className="w-full overflow-x-auto pb-2">
+                        <TabsList
+                          className="flex w-max min-w-full justify-between gap-6 [&_[role=tab]]:shrink-0 [&_[role=tab]]:whitespace-nowrap [&_[role=tab]]:px-2"
+                        >
                         {/* ──── Data Product Flow Tabs ──── */}
                         {isDataProductFlow && (
                           <>
@@ -6338,7 +6345,8 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                             )}
                           </>
                         )}
-                      </TabsList>
+                        </TabsList>
+                      </div>
 
                       <TabsContent value="technical" className="mt-6 space-y-4">
                         {isDeployedAgentMode(selectedMode) ? (
@@ -8231,15 +8239,15 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                       {tr("ppl.registerActivate.validation.successTitle", { defaultValue: "Validation Successful" })}
                     </DialogTitle>
                     <DialogDescription className="px-6 pb-2">
-                      Data Product manifest validation completed successfully.
-                    </DialogDescription>
+                       Data Product manifest validation completed successfully.          
+                     </DialogDescription>
                   </DialogHeader>
                   <div className="flex-1 overflow-y-auto px-6 pb-4">
                     <div className="space-y-4">
                       <div className="rounded-lg border bg-muted/30 p-4">
                         <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                          <span className="font-semibold">Outcome:</span>{" "}
-                          {validationResponseData?.outcome || "Not available"}
+                          <span className="font-semibold">{tr("ppl.registerActivate.dataproduct.validation.outcome", { defaultValue: "Outcome" })}:</span>{" "}
+                          {validationResponseData?.outcome || tr("ppl.registerActivate.dataproduct.validation.notAvailable", { defaultValue: "Not available" })}
                         </p>
                       </div>
                       <div className="rounded-lg border bg-muted/30 p-4">
@@ -8256,6 +8264,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                       </div>
                       <div className="rounded-lg border bg-muted/30 p-4">
                         <p className="text-sm font-semibold text-foreground mb-3">Findings</p>
+
                         <div className="max-h-56 overflow-y-auto pr-2 space-y-3">
                           {Array.isArray(validationResponseData?.findings) && validationResponseData.findings.length > 0 ? (
                             validationResponseData.findings.map((finding, idx) => (
@@ -8267,7 +8276,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                                 <p className="text-xs text-foreground break-words">
                                   <span className="font-semibold">Manifest Field:</span>{" "}
                                   {finding.manifestField || "NA"}
-                                </p>
+                                  </p>
                                 <p className="text-xs text-foreground whitespace-pre-wrap break-words">
                                   <span className="font-semibold">Message:</span>{" "}
                                   {finding.message || "NA"}
@@ -8299,6 +8308,7 @@ export function RegisterActivateTab({ baseRoute = "/reinv-engineering", user = "
                 <DialogContent className="max-w-md">
                   <DialogHeader>
                     <DialogTitle>{dataProductSaveDialog.title}</DialogTitle>
+                      
                     <DialogDescription>{dataProductSaveDialog.message}</DialogDescription>
                   </DialogHeader>
                   <DialogFooter>
