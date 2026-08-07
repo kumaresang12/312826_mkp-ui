@@ -993,4 +993,17 @@ export const AdoConnectionCheck = gql`
       }
     }
   }
-`
+`;
+export const GitlabConnectionCheck = gql`
+  query gitlabConnectionCheck($token: String!,$namespace: String!,$baseUrl: String!,$scmType: String!) {
+    gitlabConnectionCheck(token: $token, namespace: $namespace, baseUrl: $baseUrl, scmType: $scmType) {
+      statusCode
+      details {
+        toolName
+        status
+        message
+        data
+      }
+    }
+  }
+`;

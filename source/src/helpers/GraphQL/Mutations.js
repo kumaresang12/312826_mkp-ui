@@ -1352,3 +1352,32 @@ export const ValidateAdoRepo = gql`
     }
   }
 `;
+export const ValidateGitlabRepo = gql`
+  mutation ValidateGitlabRepo(
+    $namespace: String!,
+    $repoName: String!,
+    $adminToken: String!,
+    $collaboratorUsername: String!,
+    $baseUrl: String!,
+  ) {
+    validateGitlabRepo(
+      namespace: $namespace,
+      repoName: $repoName,
+      adminToken: $adminToken,
+      collaboratorUsername: $collaboratorUsername,
+      baseUrl: $baseUrl
+    ) {
+      status
+      statusCode
+      repositoryUrl
+      overallStatus
+      steps {
+        step
+        toolName
+        status
+        message
+        data
+      }
+    }
+  }
+`;

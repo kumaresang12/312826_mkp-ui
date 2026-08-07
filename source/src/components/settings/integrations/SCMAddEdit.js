@@ -8,9 +8,9 @@ import { useTranslation } from "react-i18next";
 import i18n from "@/i18n";
 import {
   InsertDBConfiguration,
-  UpdateAppConfig, ValidateAdoRepo,
+  UpdateAppConfig, ValidateAdoRepo, ValidateGitlabRepo
 } from "../../../helpers/GraphQL/Mutations";
-import { ValidateSCMConf, FETCH_CONFIG_BY_TYPE_AND_NAME, AdoConnectionCheck } from "../../../helpers/GraphQL/Queries";
+import { FETCH_CONFIG_BY_TYPE_AND_NAME, AdoConnectionCheck, GitlabConnectionCheck } from "../../../helpers/GraphQL/Queries";
 import { useSelector } from "react-redux";
 
 
@@ -58,16 +58,22 @@ export default function SCMAddEdit({ onClose, onSaved }) {
 
   const [isSaving, setIsSaving] = useState(false);
 
-  const [validateSCMConfAPI] = useLazyQuery(ValidateSCMConf, {
-    fetchPolicy: "no-cache",
-    errorPolicy: "all",
-  });
+  // const [validateSCMConfAPI] = useLazyQuery(ValidateSCMConf, {
+  //   fetchPolicy: "no-cache",
+  //   errorPolicy: "all",
+  // });
 
   const [adoConnectionCheckAPI] = useLazyQuery(AdoConnectionCheck, {
     fetchPolicy: "no-cache",
     errorPolicy: "all",
   });
 
+  const [gitlabConnectionCheckAPI] = useLazyQuery(GitlabConnectionCheck, {
+    fetchPolicy: "no-cache",
+    errorPolicy: "all",
+  });
+
+  const [validateGitlabRepoAPI] = useMutation(ValidateGitlabRepo);
   const [validateAdoRepoAPI] = useMutation(ValidateAdoRepo);
 
   const [fetchSCMConfig, { loading: fetchedScmConfigLoading, error: fetchedScmConfigError }] = useLazyQuery(
@@ -329,50 +335,90 @@ export default function SCMAddEdit({ onClose, onSaved }) {
         }
 
       } else {
-        const res = await validateSCMConfAPI({
+        const connRes = await gitlabConnectionCheckAPI({
           variables: {
-            url: trimmedUrl,
             token: trimmedToken,
-            organization: trimmedOrg,
-            scmType: scmType === "GitHub Enterprise" ? "github" : "gitlab",
+            namespace: trimmedOrg,
+            baseUrl: trimmedUrl,
+            scmType: "gitlab",
           },
         });
 
         if (runId !== validateRunIdRef.current) return;
 
-        const parsed = parseValidateSCMConfResponse(res);
-        const anyFailed = (parsed.steps || []).some((s) => s.status === "failed");
-        const isFailure = Boolean(parsed.message) || anyFailed;
+        const connData = connRes?.data?.gitlabConnectionCheck;
+        const connDetails = toArray(connData?.details);
+        const connFailed = !connData || Number(connData.statusCode) !== 200 ||
+          connDetails.some((d) => normalizeStepStatus(d.status) === "failed");
 
-        let finalSteps;
-        if ((parsed.steps || []).length) {
-          finalSteps = mergeValidationSteps(buildInitialValidationSteps(), parsed.steps);
-        } else {
-          finalSteps = buildInitialValidationSteps().map((s) => ({
-            ...s,
-            status: isFailure ? "failed" : "completed",
-          }));
+        setValidationSteps((prev) =>
+          prev.map((s) =>
+            s.key === "connection"
+              ? { ...s, status: connFailed ? "failed" : "completed" }
+              : s
+          )
+        );
+
+        await delay(STEP_REVEAL_MS);
+        if (runId !== validateRunIdRef.current) return;
+
+        if (connFailed) {
+          const errMsg = connDetails.find((d) => normalizeStepStatus(d.status) === "failed")?.message
+            || "GitLab connection check failed.";
+          setValidationSteps((prev) => prev.map((s) => s.key === "connection" ? s : { ...s, status: "failed" }));
+          setPopup({ open: true, type: "error", message: errMsg });
+          return;
         }
 
+        const repoName = `mcp-validation-${Date.now()}`;
+
+        const repoRes = await validateGitlabRepoAPI({
+          variables: {
+            repoName,
+            adminToken: trimmedToken,
+            collaboratorUsername: user,
+            namespace: trimmedOrg,
+            branch: "main",
+            commitMessage: "GitLab accessibility validation commit",
+            visibility: "private",
+            description: "Created for GitLab accessibility validation",
+            baseUrl: trimmedUrl,
+            scmType: "gitlab",
+          },
+        });
+
         if (runId !== validateRunIdRef.current) return;
 
-        await delay(PROGRESS_HOLD_MS);
-        if (runId !== validateRunIdRef.current) return;
+        const repoData = repoRes?.data?.validateGitlabRepo;
+        const repoSteps = repoData?.steps || [];
 
-        for (let i = 0; i < finalSteps.length; i++) {
+        const stepMapping = repoSteps.map((s) => ({
+          key: normalizeStepKey(s.toolName, false),
+          status: normalizeStepStatus(s.status),
+          message: s.message,
+        }));
+
+        for (const mapped of stepMapping) {
           if (runId !== validateRunIdRef.current) return;
           setValidationSteps((prev) =>
-            prev.map((s, idx) => (idx !== i ? s : { ...s, status: finalSteps[i].status }))
+            prev.map((s) => (s.key === mapped.key ? { ...s, status: mapped.status } : s))
           );
           await delay(STEP_REVEAL_MS);
         }
 
         if (runId !== validateRunIdRef.current) return;
 
-        if (isFailure) {
-          setPopup({ open: true, type: "error", message: parsed.message || "Validation failed." });
+        const overallStatus = repoData?.overallStatus || repoData?.status || "";
+        const anyFailed = stepMapping.some((s) => s.status === "failed");
+
+        if (anyFailed) {
+          const failMsg = stepMapping.find((s) => s.status === "failed")?.message || "GitLab validation failed.";
+          setPopup({ open: true, type: "error", message: failMsg });
+        } else if (overallStatus === "warning") {
+          const warnMsg = stepMapping.find((s) => s.status === "warning")?.message || "GitLab validation completed with warnings.";
+          setPopup({ open: true, type: "success", message: warnMsg });
         } else {
-          setPopup({ open: true, type: "success", message: `${scmType} validation succeeded.` });
+          setPopup({ open: true, type: "success", message: "GitLab validation succeeded." });
         }
       }
     } catch (e) {
