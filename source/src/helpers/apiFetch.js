@@ -10,6 +10,7 @@
  */
 
 import keycloak from "@/helpers/auth/keycloak";
+import { navigateToLoginPage } from "@/helpers/auth/logoutFlow";
 import ToastController from "@/shared-components/GlobalToastAlert/ToastController";
 
 //shared refresh promise (prevents multiple calls)
@@ -80,9 +81,8 @@ export async function apiFetch(url, options = {}) {
       : "Unauthorized. Please login again.",
     {
       onFinish: () => {
-        keycloak.logout({
-          redirectUri: `${window.location.origin}${window.location.pathname}#/reinv/login?expired=true`,
-        });
+        keycloak.clearToken();
+        navigateToLoginPage(true);
       },
     }
   );

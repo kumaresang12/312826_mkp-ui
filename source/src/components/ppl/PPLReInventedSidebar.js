@@ -47,8 +47,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { setUser } from "../../store/actions/common.action";
-import keycloak from "@/helpers/auth/keycloak";
+import { logoutWithSso } from "@/helpers/auth/logoutActions";
 
 /** @typedef {'employee'|'consumer'|'orgadmin'|'engineering'} Persona */
 
@@ -259,13 +258,7 @@ export default function ReInventedSidebar({
   };
 
   const handleLogout = () => {
-    dispatch(setUser(null));
-
-    // Trigger SSO logout via Keycloak
-    keycloak?.logout?.({
-      redirectUri: `${window.location.origin}${window.location.pathname}#/reinv/login?expired=true`,
-      idpHint: process.env.KEYCLOAK_IP_ALIAS,
-    });
+    logoutWithSso(dispatch);
   };
 
   return (

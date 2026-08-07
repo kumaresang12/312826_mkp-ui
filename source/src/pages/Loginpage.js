@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import keycloak from '../helpers/auth/keycloak';
 import MarketplaceIcon from '../components/ppl/MarketplaceIcon';
