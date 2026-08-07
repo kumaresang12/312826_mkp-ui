@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Palette,
   Briefcase,
   Users,
   Loader2,
@@ -29,13 +28,9 @@ import {
 } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ThemeBrandingSettings } from './ThemeBrandingSettings';
 import { DepartmentSettings } from './components/DepartmentSettings';
-import { IAMRBACSettings } from './components/IAMRBACSettings';
 import { RuntimeSettings } from './components/RuntimeSettings';
 import { ValidationSettings } from './components/ValidationSettings';
-import { NavigationSettings } from './components/NavigationSettings';
-import { NotificationSettings } from './components/NotificationSettings';
 import { CatalogSettings } from './components/CatalogSettings';
 import { DEFAULT_CATALOG_POLICY } from '@/data/catalogPolicy';
 import IntegrationsPanel from './IntegrationPanel';
@@ -75,7 +70,6 @@ const getCatalogIcon = (iconName, fallback = Users) => {
 };
 
 export function OrgSettings() {
-  const tenantName = 'PPL Electric';
   const { t: tr } = useTranslation();
 
   const [settings, setSettings] = useState({
@@ -211,7 +205,7 @@ export function OrgSettings() {
       </div>
 
       <Tabs defaultValue="catalog" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-9">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="catalog">
             {tr('settings.tabs.catalog', { defaultValue: 'Catalog' })}
           </TabsTrigger>
@@ -220,28 +214,12 @@ export function OrgSettings() {
             {tr('settings.tabs.department', { defaultValue: 'Department' })}
           </TabsTrigger>
 
-          <TabsTrigger value="iam">
-            {tr('settings.tabs.iamRbac', { defaultValue: 'IAM & RBAC' })}
-          </TabsTrigger>
-
           <TabsTrigger value="validation" className="gap-1.5">
             {tr('settings.tabs.validation', { defaultValue: 'Validation' })}
           </TabsTrigger>
 
-          <TabsTrigger value="branding" className="gap-1.5">
-            {tr('settings.tabs.branding', { defaultValue: 'Branding' })}
-          </TabsTrigger>
-
           <TabsTrigger value="integration" className="gap-1.5">
             {tr('settings.tabs.integration', { defaultValue: 'Integration' })}
-          </TabsTrigger>
-
-          <TabsTrigger value="navigation" className="gap-1.5">
-            {tr('settings.tabs.navigation', { defaultValue: 'Navigation' })}
-          </TabsTrigger>
-
-          <TabsTrigger value="notifications">
-            {tr('settings.tabs.notifications', { defaultValue: 'Notifications' })}
           </TabsTrigger>
 
           <TabsTrigger value="runtime" className="gap-1.5">
@@ -261,10 +239,6 @@ export function OrgSettings() {
           />
         </TabsContent>
 
-        <TabsContent value="iam" className="space-y-6">
-          <IAMRBACSettings />
-        </TabsContent>
-
         <TabsContent value="runtime" className="space-y-6">
           <RuntimeSettings />
         </TabsContent>
@@ -273,21 +247,6 @@ export function OrgSettings() {
           <ValidationSettings
             catalogConfig={catalogConfig}
             refreshCatalogData={refetch}
-          />
-        </TabsContent>
-
-        <TabsContent value="branding" className="space-y-6">
-          <ThemeBrandingSettings />
-        </TabsContent>
-
-        <TabsContent value="navigation" className="space-y-6">
-          <NavigationSettings tenantName={tenantName} />
-        </TabsContent>
-
-        <TabsContent value="notifications" className="space-y-6">
-          <NotificationSettings
-            settings={settings}
-            setSettings={setSettings}
           />
         </TabsContent>
 

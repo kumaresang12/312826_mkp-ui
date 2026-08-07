@@ -265,9 +265,9 @@
         "bannerLabel": "AIエージェント マーケットプレイス",
         "titleLine1": "エンタープライズ対応のソリューションを発見",
         "titleLine2Accent": "エージェント、",
-        "titleLine2Rest": "ワークフローとMCPを1か所で",
+        "titleLine2Rest": "MCPs、スキル、データプロダクト、プラグインをすべて一か所で。",
         "titleLine2": "エージェント、ソリューション、MCP など",
-        "subtitle": "Agent Marketplace は、信頼できるエージェント、MCP、スキルを\nAccenture 全体で発見、有効化、管理するための場所です",
+        "subtitle": "Agent Marketplace は、Accenture 全体で信頼できる\nエージェント、MCPs、スキル、データプロダクト、プラグインを発見・有効化・管理するための場所です",
         "exploreFullCatalog": "カタログ全体を見る"
       },
       "assetTypes": {
@@ -331,41 +331,13 @@
         }
       },
       "register": {
-        "title": "Agents と MCPs を登録しますか",
+        "title": "エージェント、MCPs、スキル、データプロダクト、プラグインを登録しますか？",
         "subtitle": "Marketplace では複数の登録モデルを通じてエージェントをオンボードでき、同時にエージェントオーケストレーションに関する業界標準との整合性を確保できます。",
-        "buttonTitle": "エージェントを登録",
-        "buttonBody": "カスタム知識、ワークフロー、スキルをマーケットプレイスに追加します"
-      },
-      "about": {
-        "title": "Marketplaceについて",
-        "body": "AccentureのAI Agent Marketplaceは、企業チームを本番対応のAIアセットとつなぎ、イノベーションを加速し、測定可能なビジネス成果を生み出します。"
+        "buttonTitle": "アセットを登録",
+        "buttonBody": "エージェント、MCP、スキル、データ製品、プラグインを追加"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. 無断転載を禁じます。",
-        "columns": {
-          "customers": "お客様向け",
-          "partners": "パートナー向け",
-          "business": "ビジネス",
-          "company": "企業情報"
-        },
-        "links": {
-          "aiAgentCatalog": "AIエージェントカタログ",
-          "enterpriseSolutions": "エンタープライズソリューション",
-          "pricingPlans": "料金プラン",
-          "supportCenter": "サポートセンター",
-          "partnerProgram": "パートナープログラム",
-          "apiDocumentation": "APIドキュメント",
-          "integrationHub": "統合ハブ",
-          "developerPortal": "開発者ポータル",
-          "caseStudies": "導入事例",
-          "industryInsights": "業界インサイト",
-          "responsibleAi": "責任あるAI",
-          "securityCompliance": "セキュリティとコンプライアンス",
-          "aboutAccenture": "Accentureについて",
-          "careers": "採用情報",
-          "newsroom": "ニュースルーム",
-          "contactUs": "お問い合わせ"
-        }
+        "copyright": "© 2026 Accenture. 無断転載を禁じます。"
       }
     },
     "tabs": {

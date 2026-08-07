@@ -49,6 +49,19 @@ const generateTechDocs = (agent, tr) => [
   { title: tr("ppl.agentDetails.techDocs.releaseNotes", { defaultValue: "Release Notes" }), description: tr("ppl.agentDetails.techDocs.releaseNotesDesc", { defaultValue: "Changelog & migration guides" }), icon: GitBranch, url: "#" },
 ];
 
+const getDynamicTabLayout = (tabCount) => {
+  if (tabCount <= 4) {
+    return { containerClass: "justify-center gap-4", buttonClass: "min-w-[184px] px-5" };
+  }
+  if (tabCount <= 6) {
+    return { containerClass: "justify-center gap-2.5", buttonClass: "min-w-[148px] px-4" };
+  }
+  if (tabCount <= 8) {
+    return { containerClass: "justify-center gap-2", buttonClass: "min-w-[132px] px-3.5" };
+  }
+  return { containerClass: "justify-center gap-1.5", buttonClass: "min-w-[116px] px-3" };
+};
+
 export default function AgentDetailPanel({ agent, runCount, light, t, onBack, onRun }) {
   const { t: tr, i18n } = useTranslation();
   const { theme } = usePPLTheme();
@@ -135,9 +148,13 @@ export default function AgentDetailPanel({ agent, runCount, light, t, onBack, on
 
   const hideTabs = assetType === "mcp" || assetType === "plugin"
     ? ["preview", "techdocs", "offers", "pricing", "roi", "compliance"]
-    : assetType === "skill"
-      ? ["roi", "wiki", "tools"]
-      : ["tools"];
+    : assetType === "agent"
+      ? ["preview", "compliance", "tools"]
+      : assetType === "skill"
+        ? ["preview", "compliance", "roi", "wiki", "tools", "techdocs"]
+        : ["tools"];
+
+  const isPricingComingSoonType = assetType === "agent" || assetType === "skill";
 
   const sections = useMemo(() => ([
         { id: "about", label: tr("ppl.agentDetails.sections.about", { defaultValue: "About" }), icon: Bot },
@@ -151,6 +168,7 @@ export default function AgentDetailPanel({ agent, runCount, light, t, onBack, on
         { id: "compliance", label: tr("ppl.agentDetails.sections.compliance", { defaultValue: "Compliance" }), icon: ShieldCheck },
     { id: "tools", label: assetType === "plugin" ? "Components" : "Tools", icon: Wrench },
   ].filter(s => !hideTabs.includes(s.id))), [tr, hideTabs, assetType, i18n.language]);
+  const sectionTabsLayout = useMemo(() => getDynamicTabLayout(sections.length), [sections.length]);
 
   const statusColor = (s) => {
     if (s === "passed") return light ? "text-[hsl(152_60%_30%)] bg-[hsl(152_60%_40%/0.08)]" : "text-[hsl(152_60%_55%)] bg-[hsl(152_60%_40%/0.12)]";
@@ -186,6 +204,7 @@ export default function AgentDetailPanel({ agent, runCount, light, t, onBack, on
 const visibleNames = catalogNames.slice(0, 2);
 const remainingCount = catalogNames.length - visibleNames.length;
 const remainingNames = catalogNames.slice(2);
+const contributorValue = agent?.created_by || agent?.createdBy || agent?.updated_by || agent?.updatedBy;
 
   const isDataProduct = assetType === "dataproduct";
 
@@ -235,33 +254,14 @@ const remainingNames = catalogNames.slice(2);
           <p className={`text-sm ${t.textSecondary} mt-1`}>{agent?.description ? (agent.description.includes('.') ? agent.description.slice(0, agent.description.indexOf('.') + 1) : agent.description) : tr("ppl.agentDetails.noDescription", { defaultValue: "No description available" })}</p>
 
         </div>
-        <div className="flex items-center gap-3">
-          {data.usage?.rating && (
-            <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(25_95%_53%/0.08)]" : "bg-[hsl(25_95%_53%/0.12)]"}`}>
-              <Star className="h-4 w-4 text-[hsl(25_95%_53%)] fill-[hsl(25_95%_53%)]" />
-              <span className={`text-sm font-medium ${t.textPrimary}`}>{data.usage.rating}</span>
-            </div>
-          )}
-          <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg ${light ? "bg-[hsl(200_15%_96%)]" : "bg-[hsl(200_25%_12%)]"}`}>
-            <Users className={`h-4 w-4 ${a.softText}`} />
-            <span className={`text-sm font-medium ${t.textPrimary}`}>{Number(runCount ?? 0).toLocaleString()} {tr("common.runs", { defaultValue: "runs" })}</span>
-          </div>
-          {/* {onRun && (
-            <button
-              onClick={() => onRun(agent)}
-              className={`h-11 px-7 rounded-full ${a.runAgentBg} text-white text-[15px] font-medium flex items-center gap-2 ${a.runAgentHover} active:scale-[0.98] transition-all ${a.runAgentShadow}`}
-            >
-              <Play className="h-4 w-4" /> {tr("common.runAgent", { defaultValue: "Run Agent" })}
-            </button>
-          )} */}
-        </div>
+
       </div>
 
       {/* Section Nav */}
-      <div className={`flex gap-1 p-1 rounded-xl ${t.cardBg} border ${t.border} mb-6 overflow-x-auto`}>
+      <div className={`flex flex-wrap items-center p-1.5 rounded-xl ${t.cardBg} border ${t.border} mb-6 ${sectionTabsLayout.containerClass}`}>
         {sections.map(s => (
           <button key={s.id} onClick={() => setActiveSection(s.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${sectionTabsLayout.buttonClass} ${
               activeSection === s.id
               ? `${a.solidBg} text-white shadow-md`
               : `${t.textSecondary} hover:${t.textPrimary} ${a.softHover}`
@@ -302,13 +302,12 @@ const remainingNames = catalogNames.slice(2);
                         { label: tr("common.category", { defaultValue: "Category" }), value: assetType === "plugin"
                             ? (data.category || []).flatMap(c => Array.isArray(c?.values) ? c.values : []).filter(Boolean).join(", ") || data.department
                             : data.category?.[0]?.values?.[0] || data.department },
-                        { label: tr("common.department", { defaultValue: "Department" }), value: data.department },
-                        { label: tr("common.rating", { defaultValue: "Rating" }), value: data.usage?.rating },
                         { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: String(runCount ?? 0) },
                         { label: tr("common.integrations", { defaultValue: "Integrations" }), value: String((data.integration || []).length) },
                         { label: tr("common.currentVersion", { defaultValue: "Current Version" }), value: data.version },
                         { label: tr("common.lastUpdated", { defaultValue: "Last Updated" }), value: (data.lastUpdated || data.last_updated) ? new Date(data.lastUpdated || data.last_updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : tr("common.na", { defaultValue: "N/A" }) },
                         { label: tr("common.publisher", { defaultValue: "Publisher" }), value: data.publisher },
+                        { label: tr("ppl.agentDetails.contributor", { defaultValue: "Contributor" }), value: contributorValue },
                       ].map(f => (
                         <div key={f.label} className={`flex justify-between py-2 border-b last:border-0 ${t.border}`}>
                           <span className={`text-xs ${t.textMuted}`}>{f.label}</span>
@@ -407,7 +406,13 @@ const remainingNames = catalogNames.slice(2);
 
             {/* Pricing */}
             {activeSection === "pricing" && (
-              (data.roiAndValue?.pricing?.pricingModel || data.roiAndValue?.pricing?.basePrice || data.roiAndValue?.pricing?.benefits?.value?.length > 0) ? (
+              isPricingComingSoonType ? (
+                <div className={`${t.cardBg} rounded-2xl border ${t.border} p-12 flex flex-col items-center justify-center`}>
+                  <DollarSign className={`h-10 w-10 ${t.textMuted} mb-3`} />
+                  <p className={`text-sm font-medium ${t.textPrimary} mb-1`}>{tr("ppl.agentDetails.comingSoon", { defaultValue: "Coming Soon" })}</p>
+                  <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.pricingComingSoon", { defaultValue: "Pricing details will be available soon." })}</p>
+                </div>
+              ) : (data.roiAndValue?.pricing?.pricingModel || data.roiAndValue?.pricing?.basePrice || data.roiAndValue?.pricing?.benefits?.value?.length > 0) ? (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                   <div className={`lg:col-span-2 ${t.cardBg} rounded-2xl border ${t.border} p-6`}>
                     <h2 className={`text-lg font-medium ${t.textPrimary} mb-4`}>{tr("ppl.agentDetails.pricingModelTitle", { defaultValue: "Pricing Model" })}</h2>
@@ -472,7 +477,13 @@ const remainingNames = catalogNames.slice(2);
 
             {/* ROI */}
             {activeSection === "roi" && (
-              data.roiAndValue?.roi ? (
+              isPricingComingSoonType ? (
+                <div className={`${t.cardBg} rounded-2xl border ${t.border} p-12 flex flex-col items-center justify-center`}>
+                  <TrendingUp className={`h-10 w-10 ${t.textMuted} mb-3`} />
+                  <p className={`text-sm font-medium ${t.textPrimary} mb-1`}>{tr("ppl.agentDetails.comingSoon", { defaultValue: "Coming Soon" })}</p>
+                  <p className={`text-xs ${t.textMuted}`}>{tr("ppl.agentDetails.roiComingSoon", { defaultValue: "ROI details will be available soon." })}</p>
+                </div>
+              ) : data.roiAndValue?.roi ? (
                 <div className="space-y-6">
                   <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
                     {[
