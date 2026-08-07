@@ -14,6 +14,7 @@ import {
 import ManageAssets from './ManageAssets';
 import { VALIDATE_TENANT_DETAILS,FETCH_FEDERATED_TENANTS } from "../../../helpers/GraphQL/Queries";
 import {ADD_TENANT} from "../../../helpers/GraphQL/Mutations";
+import { apiFetch } from "../../../helpers/apiFetch";
 const API_BASE = `${process.env.API_URL}`;
 const POLL_INTERVAL_MS = 1500;
 const POLL_TIMEOUT_MS = 60000;
@@ -532,7 +533,7 @@ function Wizard({ userId, onClose, onSuccess }) {
 
   const fetchConnectionStatus = async () => {
     const params = new URLSearchParams({ user_id: userId, server_url: serverUrl });
-    const response = await fetch(`${API_BASE}/connection/status?${params.toString()}`);
+    const response = await apiFetch(`${API_BASE}/connection/status?${params.toString()}`);
     const body = await response.json();
     if (!response.ok) {
       throw new Error(body?.status_message || `Status API failed with status ${response.status}`);
@@ -703,7 +704,7 @@ function Wizard({ userId, onClose, onSuccess }) {
     );
 
     // Step 3: Start endpoint authentication.
-    const response = await fetch(`${API_BASE}/mcpconnect`, {
+    const response = await apiFetch(`${API_BASE}/mcpconnect`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
