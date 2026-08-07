@@ -2,16 +2,10 @@ import React, { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import keycloak from "./keycloak";
 import { setUser } from "../../store/actions/common.action";
-import { isUserActive, markUserActivity } from "./userActivityService";
-
-const LOGIN_HASH_ROUTE = "#/reinv/login";
-
-const navigateToLoginPage = (expired = false) => {
-    const suffix = expired ? "?expired=true" : "";
-    window.location.replace(
-        `${window.location.pathname}${window.location.search}${LOGIN_HASH_ROUTE}${suffix}`
-    );
-};
+import { beginUserSession, isUserActive, markUserActivity } from "./userActivityService";
+import ToastController from "../../shared-components/GlobalToastAlert/ToastController";
+import { navigateToLoginPage } from "./logoutFlow";
+import { clearUserSession } from "./logoutActions";
 
 
 const extractUserData = (keycloak) => {
@@ -65,29 +59,94 @@ const AuthProvider = ({ children }) => {
     const [initialized, setInitialized] = useState(false);
     const [error, setError] = useState(null);
     const dispatch = useDispatch();
+    const logoutToastDurationMs = 10000;
 
     useEffect(() => {
         let cancelled = false;
         let inactivityCheckInterval;
         let isLoggingOut = false;
+        let logoutTimer;
 
-        const activityEvents = ["mousemove", "keydown", "scroll", "touchstart", "focus"];
+        const activityEvents = [
+            "pointerdown",
+            "click",
+            "mousemove",
+            "wheel",
+            "keydown",
+            "touchstart",
+            "touchmove",
+            "focus",
+        ];
+        const addPassiveListener = (target, eventName, handler, useCapture = false) => {
+            target.addEventListener(eventName, handler, { passive: true, capture: useCapture });
+        };
+
+        const removePassiveListener = (target, eventName, handler, useCapture = false) => {
+            target.removeEventListener(eventName, handler, useCapture);
+        };
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible") {
+                markUserActivity();
+            }
+        };
 
         activityEvents.forEach((eventName) => {
-            window.addEventListener(eventName, markUserActivity, { passive: true });
+            addPassiveListener(window, eventName, markUserActivity);
         });
+        addPassiveListener(document, "scroll", markUserActivity, true);
+        document.addEventListener("visibilitychange", handleVisibilityChange);
 
-        const logoutUser = (expired = false, reason = "Logging out user") => {
+        const finalizeLogout = (expired = false, reason = "Logging out user") => {
             if (isLoggingOut) return;
             isLoggingOut = true;
+            if (logoutTimer) {
+                window.clearTimeout(logoutTimer);
+                logoutTimer = null;
+            }
+            if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
             console.warn(reason);
-            keycloak.clearToken();
-            dispatch(setUser(null));
-            navigateToLoginPage(expired);
+            clearUserSession(dispatch, expired);
+        };
+
+        const scheduleLogout = (
+            message,
+            expired = false,
+            reason = "Logging out user"
+        ) => {
+            if (isLoggingOut) return;
+            isLoggingOut = true;
+            if (logoutTimer) {
+                window.clearTimeout(logoutTimer);
+            }
+            if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
+            console.warn(reason);
+
+            logoutTimer = window.setTimeout(() => {
+                logoutTimer = null;
+                isLoggingOut = false;
+                finalizeLogout(expired, reason);
+            }, logoutToastDurationMs);
+
+            ToastController.show(message, {
+                duration: logoutToastDurationMs,
+                onFinish: () => {
+                    if (logoutTimer) {
+                        window.clearTimeout(logoutTimer);
+                        logoutTimer = null;
+                    }
+                    isLoggingOut = false;
+                    finalizeLogout(expired, reason);
+                },
+            });
         };
 
         const handleSessionExpiry = () => {
-            logoutUser(true, "Session expired → redirecting to custom login");
+            scheduleLogout(
+                "Session expired. Please login again.",
+                true,
+                "Session expired → showing timer before redirect"
+            );
         };
 
         const initKeycloak = async () => {
@@ -125,19 +184,23 @@ const AuthProvider = ({ children }) => {
                 //  AUTHENTICATED   
                 const userData = extractUserData(keycloak);
                 dispatch(setUser(userData));
-                markUserActivity();
+                beginUserSession();
 
                 //  TOKEN EXPIRY HANDLING             
                 keycloak.onTokenExpired = async () => {
                     if (!isUserActive()) {
-                        logoutUser(false, "Token expired while user inactive → logging out");
+                        scheduleLogout(
+                            "Session expired due to inactivity. Please login again.",
+                            true,
+                            "Token expired while user inactive → showing timer before redirect"
+                        );
                         return;
                     }
 
                     console.warn("Token expired while user active → trying refresh");
 
                     try {
-                        const refreshed = await keycloak.updateToken(0);
+                        const refreshed = await keycloak.updateToken(30);
 
                         if (refreshed) {
                             console.log("Token refreshed successfully");
@@ -150,11 +213,18 @@ const AuthProvider = ({ children }) => {
                         handleSessionExpiry();
                     }
                 };
+                keycloak.onAuthRefreshError = () => {
+                    handleSessionExpiry();
+                };
 
                 inactivityCheckInterval = setInterval(() => {
                     if (!keycloak.authenticated || isLoggingOut) return;
                     if (!isUserActive()) {
-                        logoutUser(false, "User inactive for 5 minutes → logging out");
+                        scheduleLogout(
+                            "Session expired due to inactivity. Please login again.",
+                            true,
+                            "User inactive for 30 minutes → showing timer before redirect"
+                        );
                     }
                 }, 15000);
 
@@ -175,10 +245,17 @@ const AuthProvider = ({ children }) => {
 
         return () => {
             cancelled = true;
+            if (logoutTimer) {
+                window.clearTimeout(logoutTimer);
+            }
             if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
+            keycloak.onTokenExpired = null;      
+            keycloak.onAuthRefreshError = null; 
             activityEvents.forEach((eventName) => {
-                window.removeEventListener(eventName, markUserActivity);
+                removePassiveListener(window, eventName, markUserActivity);
             });
+            removePassiveListener(document, "scroll", markUserActivity, true);
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
         };
     }, [dispatch]);
 
