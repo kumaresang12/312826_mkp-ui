@@ -266,9 +266,9 @@
         "bannerLabel": "AI AGENT MARKETPLACE",
         "titleLine1": "Discover enterprise-ready",
         "titleLine2Accent": "Agents,",
-        "titleLine2Rest": "Workflows and MCP's, all in one place",
+        "titleLine2Rest": "MCPs, Skills, Data Products and Plugins, all in one place.",
         "titleLine2": "Agents, Solutions, MCP's and more",
-        "subtitle": "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture",
+        "subtitle": "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCPs, skills, data products and plugins across Accenture",
         "exploreFullCatalog": "Explore Full Catalog"
       },
       "assetTypes": {
@@ -333,41 +333,13 @@
         }
       },
       "register": {
-        "title": "Want to register Agents & MCPs",
+        "title": "Want to register Agents, MCPs, Skills, Data Products and Plugins",
         "subtitle": "The Marketplace enables onboarding of agents through multiple registration models while ensuring alignment with industry standards for agent orchestration",
-        "buttonTitle": "Register an agent",
-        "buttonBody": "Add custom knowledge, workflows, and skills to the marketplace"
-      },
-      "about": {
-        "title": "About Marketplace",
-        "body": "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes."
+        "buttonTitle": "Register an asset",
+        "buttonBody": "Add agents, MCPs, skills, data products and plugins"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. All rights reserved.",
-        "columns": {
-          "customers": "For customers",
-          "partners": "For partners",
-          "business": "Business",
-          "company": "Company"
-        },
-        "links": {
-          "aiAgentCatalog": "AI Agent Catalog",
-          "enterpriseSolutions": "Enterprise Solutions",
-          "pricingPlans": "Pricing Plans",
-          "supportCenter": "Support Center",
-          "partnerProgram": "Partner Program",
-          "apiDocumentation": "API Documentation",
-          "integrationHub": "Integration Hub",
-          "developerPortal": "Developer Portal",
-          "caseStudies": "Case Studies",
-          "industryInsights": "Industry Insights",
-          "responsibleAi": "Responsible AI",
-          "securityCompliance": "Security & Compliance",
-          "aboutAccenture": "About Accenture",
-          "careers": "Careers",
-          "newsroom": "Newsroom",
-          "contactUs": "Contact Us"
-        }
+        "copyright": "© 2026 Accenture. All rights reserved."
       }
     },
     "tabs": {

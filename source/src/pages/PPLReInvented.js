@@ -5,7 +5,6 @@ import {
   Activity,
   ArrowRight,
   BarChart3,
-  Bell,
   Building2,
   Bot,
   CheckCircle2,
@@ -36,7 +35,6 @@ import {
   Shield,
   ShieldCheck,
   Sparkles,
-  Star,
   Sun,
   Settings2,
   Users,
@@ -139,49 +137,6 @@ const whyMarketplaceCards = [
   },
 ];
 
-const footerColumns = [
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.customers",
-    defaultTitle: "For customers",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.aiAgentCatalog", defaultText: "AI Agent Catalog" },
-      { key: "ppl.reinventedLanding.footer.links.enterpriseSolutions", defaultText: "Enterprise Solutions" },
-      { key: "ppl.reinventedLanding.footer.links.pricingPlans", defaultText: "Pricing Plans" },
-      { key: "ppl.reinventedLanding.footer.links.supportCenter", defaultText: "Support Center" },
-    ],
-  },
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.partners",
-    defaultTitle: "For partners",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.partnerProgram", defaultText: "Partner Program" },
-      { key: "ppl.reinventedLanding.footer.links.apiDocumentation", defaultText: "API Documentation" },
-      { key: "ppl.reinventedLanding.footer.links.integrationHub", defaultText: "Integration Hub" },
-      { key: "ppl.reinventedLanding.footer.links.developerPortal", defaultText: "Developer Portal" },
-    ],
-  },
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.business",
-    defaultTitle: "Business",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.caseStudies", defaultText: "Case Studies" },
-      { key: "ppl.reinventedLanding.footer.links.industryInsights", defaultText: "Industry Insights" },
-      { key: "ppl.reinventedLanding.footer.links.responsibleAi", defaultText: "Responsible AI" },
-      { key: "ppl.reinventedLanding.footer.links.securityCompliance", defaultText: "Security & Compliance" },
-    ],
-  },
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.company",
-    defaultTitle: "Company",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.aboutAccenture", defaultText: "About Accenture" },
-      { key: "ppl.reinventedLanding.footer.links.careers", defaultText: "Careers" },
-      { key: "ppl.reinventedLanding.footer.links.newsroom", defaultText: "Newsroom" },
-      { key: "ppl.reinventedLanding.footer.links.contactUs", defaultText: "Contact Us" },
-    ],
-  },
-];
-
 const catalogBackendIconMap = {
   Wrench,
   DollarSign,
@@ -232,19 +187,6 @@ function normalizeCatalogSections(raw) {
         : [],
     }))
     .filter((section) => section.catalogData.length > 0);
-}
-
-function readUsage(rawUsage) {
-  if (!rawUsage) return {};
-  if (typeof rawUsage === "object") return rawUsage;
-  if (typeof rawUsage === "string") {
-    try {
-      return JSON.parse(rawUsage);
-    } catch {
-      return {};
-    }
-  }
-  return {};
 }
 
 function getAssetLabels(asset) {
@@ -420,11 +362,8 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
 function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onDownload, runCount: runCountOverride }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
-  const usage = readUsage(asset?.usage);
   const title = asset?.name || asset?.title || asset?.serverName || asset?.mcpName || asset?.skillName || asset?.displayName || tr("ppl.reinventedLanding.tiles.untitled", { defaultValue: "Untitled" });
   const description = asset?.description || asset?.summary || asset?.skillDescription || asset?.shortDescription || tr("common.noDescriptionProvided", { defaultValue: "No description provided." });
-  const ratingValue = typeof usage?.rating === "string" ? Number(usage?.rating.split("/")[0] || 4.8) : 4.8;
-  const rating = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : "4.8";
   const labels = getAssetLabels(asset);
   const catalogLabel = labels.join(", ") || (type === "agents"
     ? tr("common.agent", { defaultValue: "Agent" })
@@ -488,9 +427,6 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     : light
       ? "text-[hsl(220_12%_69%)]"
       : "text-[hsl(174_12%_60%)]";
-  const ratingBadgeClass = light
-    ? "bg-[hsl(34_85%_94%)] text-[#5a4932]"
-    : "bg-[hsl(39_42%_20%)] text-[hsl(39_82%_82%)]";
   const metaClass = light ? "text-[#98a2b3]" : "text-[hsl(174_12%_60%)]";
   const metaDividerClass = light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]";
   const primaryButtonClass = light
@@ -558,12 +494,6 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             >
               <Heart className={`h-[18px] w-[18px] ${favoriteIconClass}`} />
             </button>
-            {type !== "plugins" && (
-              <div className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${ratingBadgeClass}`}>
-                <Star className="h-3 w-3 fill-[#d8a63c] text-[#d8a63c]" />
-                <span className="text-[12px]">{rating}</span>
-              </div>
-            )}
           </div>
         </div>
 
@@ -581,15 +511,21 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
           </p>
         </div>
 
-        {type !== "data_products" && (
+        {type !== "data_products" && type !== "mcps" && (
           <div className={`relative mb-3 flex items-center gap-1.5 text-[11px] ${metaClass}`}>
             {type === "plugins" ? (
               <Download className="h-3.5 w-3.5" />
             ) : (
               <Activity className="h-3.5 w-3.5" />
             )}
-            <span className="font-medium">{runCount}</span>
+            <span className="font-medium" title="These runs are from the Marketplace.">{runCount}</span>
             <span className={metaDividerClass}>•</span>
+            <span className="truncate">{integrationsLabel}</span>
+          </div>
+        )}
+
+        {type === "mcps" && integrationsLabel && (
+          <div className={`relative mb-3 text-[11px] ${metaClass}`}>
             <span className="truncate">{integrationsLabel}</span>
           </div>
         )}
@@ -611,7 +547,11 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             );
           })}
           {badges.length > 2 && (
-            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-medium ${hasBrandColors ? "" : chipClass}`} style={chipStyle}>
+            <span
+              title={badges.slice(2).join(", ")}
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-medium ${hasBrandColors ? "" : chipClass}`}
+              style={chipStyle}
+            >
               +{badges.length - 2}
             </span>
           )}
@@ -715,6 +655,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
   const [featuredTab, setFeaturedTab] = useState("agents");
+  const [showPermissionPopup, setShowPermissionPopup] = useState(false);
   const [assetType, setAssetType] = useState("agents");
   const [assetTypeMenuOpen, setAssetTypeMenuOpen] = useState(false);
   const [catalogSectionId, setCatalogSectionId] = useState(null);
@@ -933,7 +874,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       return {
         ...tabConfig,
         assetTypeId: type.assetTypeId,
-        assetTypeName: type.displayName || type.assetTypeName || tabConfig.defaultLabel,        
+        assetTypeName: type.displayName || type.assetTypeName || tabConfig.defaultLabel,
         status: type.isActive === true ? "Active" : "Upcoming",
       };
     }).filter(Boolean);
@@ -1705,6 +1646,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     scrollToSection("featured-agents-section");
   };
 
+  const noPermissionPopupMessage = "Your current user role does not have the required permissions to perform this action. Please switch your persona to Engineering.";
+
+  const handleRegisterAssetClick = () => {
+    if (persona === "engineering") {
+      navigate(registerAssetPath);
+      return;
+    }
+    setShowPermissionPopup(true);
+  };
+
   const handleSidebarCatalogSelect = React.useCallback((nextFilter) => {
     setActiveFilters([]);
     setSidebarFilter({
@@ -1939,14 +1890,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <button
-                className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
-                style={{ pointerEvents: "none" }}
-                title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
-                type="button"
-              >
-                <Bell className="h-[18px] w-[18px]" />
-              </button>
             </div>
           </div>
         </header>
@@ -1961,84 +1904,85 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           onCatalogSelect={handleSidebarCatalogSelect}
         />
 
-        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
-          {showMarketplaceLanding ? (
-            <main className="relative z-10">
-              <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">
-                <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                  {light ? (
-                    <>
-                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.97)_24%,rgba(237,247,249,0.76)_52%,rgba(247,241,227,0.42)_73%,rgba(250,250,249,1)_100%)]" />
-                      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(184,230,239,0.26)_0%,rgba(184,230,239,0.06)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(234,214,155,0.08)_76%,rgba(189,229,237,0.16)_100%)]" />
-                      <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(158,227,237,0.24)_0%,rgba(158,227,237,0.1)_34%,transparent_70%)]" />
-                      <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(202,238,244,0.24)_0%,rgba(202,238,244,0.08)_38%,transparent_72%)]" />
-                      <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(197,233,240,0.18)_0%,rgba(197,233,240,0.06)_38%,transparent_74%)]" />
-                      <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(233,203,127,0.18)_0%,rgba(233,203,127,0.06)_40%,transparent_76%)]" />
-                      <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
-                      <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
-                      <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
-                      <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
-                      <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-white/82 bg-transparent shadow-[0_0_8px_rgba(255,255,255,0.78),0_0_14px_rgba(255,255,255,0.24)]" />
-                    </>
-                  ) : (
-                    <>
-                      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(10,26,29,0.98)_0%,rgba(9,23,26,0.97)_24%,rgba(10,27,30,0.94)_52%,rgba(16,36,40,0.92)_73%,rgba(8,22,24,1)_100%)]" />
-                      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(52,114,121,0.28)_0%,rgba(52,114,121,0.08)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(196,156,78,0.12)_76%,rgba(72,124,130,0.18)_100%)]" />
-                      <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(72,146,156,0.26)_0%,rgba(72,146,156,0.12)_34%,transparent_70%)]" />
-                      <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(53,105,114,0.24)_0%,rgba(53,105,114,0.08)_38%,transparent_72%)]" />
-                      <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(54,111,119,0.22)_0%,rgba(54,111,119,0.06)_38%,transparent_74%)]" />
-                      <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(204,168,92,0.18)_0%,rgba(204,168,92,0.05)_40%,transparent_76%)]" />
-                      <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-[rgba(95,177,184,0.34)] bg-transparent shadow-[0_0_14px_rgba(67,140,148,0.34),0_0_34px_rgba(12,34,37,0.45)]" />
-                      <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_10px_rgba(67,140,148,0.28),0_0_20px_rgba(12,34,37,0.28)]" />
-                      <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-[rgba(208,173,97,0.26)] bg-transparent shadow-[0_0_14px_rgba(204,168,92,0.18),0_0_34px_rgba(12,34,37,0.38)]" />
-                      <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-[rgba(208,173,97,0.24)] bg-transparent shadow-[0_0_10px_rgba(204,168,92,0.18),0_0_20px_rgba(12,34,37,0.24)]" />
-                      <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
-                    </>
-                  )}
-                  {brandConfig.banner_image?.src && <BrandBanner />}
-                </div>
-                <div className="relative z-10 mx-auto flex max-w-[1220px] flex-col items-center text-center">
-                  <motion.div
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                    className="mx-auto max-w-[940px]"
-                  >
-                    <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent"
-                      style={brandConfig.banner_image?.text_color ? { background: "none", WebkitTextFillColor: brandConfig.banner_image.text_color, color: brandConfig.banner_image.text_color } : undefined}
+        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 flex flex-col ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
+          <div className="flex-1">
+            {showMarketplaceLanding ? (
+              <main className="relative z-10">
+                <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">
+                  <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                    {light ? (
+                      <>
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(255,255,255,0.99)_0%,rgba(255,255,255,0.97)_24%,rgba(237,247,249,0.76)_52%,rgba(247,241,227,0.42)_73%,rgba(250,250,249,1)_100%)]" />
+                        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(184,230,239,0.26)_0%,rgba(184,230,239,0.06)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(234,214,155,0.08)_76%,rgba(189,229,237,0.16)_100%)]" />
+                        <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(158,227,237,0.24)_0%,rgba(158,227,237,0.1)_34%,transparent_70%)]" />
+                        <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(202,238,244,0.24)_0%,rgba(202,238,244,0.08)_38%,transparent_72%)]" />
+                        <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(197,233,240,0.18)_0%,rgba(197,233,240,0.06)_38%,transparent_74%)]" />
+                        <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(233,203,127,0.18)_0%,rgba(233,203,127,0.06)_40%,transparent_76%)]" />
+                        <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
+                        <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
+                        <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-white/90 bg-transparent shadow-[0_0_14px_rgba(255,255,255,0.95),0_0_34px_rgba(255,255,255,0.55)]" />
+                        <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-white/85 bg-transparent shadow-[0_0_10px_rgba(255,255,255,0.82),0_0_20px_rgba(255,255,255,0.34)]" />
+                        <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-white/82 bg-transparent shadow-[0_0_8px_rgba(255,255,255,0.78),0_0_14px_rgba(255,255,255,0.24)]" />
+                      </>
+                    ) : (
+                      <>
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(10,26,29,0.98)_0%,rgba(9,23,26,0.97)_24%,rgba(10,27,30,0.94)_52%,rgba(16,36,40,0.92)_73%,rgba(8,22,24,1)_100%)]" />
+                        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(52,114,121,0.28)_0%,rgba(52,114,121,0.08)_18%,rgba(255,255,255,0)_34%,rgba(255,255,255,0)_60%,rgba(196,156,78,0.12)_76%,rgba(72,124,130,0.18)_100%)]" />
+                        <div className="absolute left-[-12%] top-[3.5rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(72,146,156,0.26)_0%,rgba(72,146,156,0.12)_34%,transparent_70%)]" />
+                        <div className="absolute left-[16%] top-[17rem] h-[34rem] w-[34rem] rounded-full bg-[radial-gradient(circle,rgba(53,105,114,0.24)_0%,rgba(53,105,114,0.08)_38%,transparent_72%)]" />
+                        <div className="absolute right-[-10%] top-[5.5rem] h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(54,111,119,0.22)_0%,rgba(54,111,119,0.06)_38%,transparent_74%)]" />
+                        <div className="absolute right-[-6%] top-[17rem] h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(204,168,92,0.18)_0%,rgba(204,168,92,0.05)_40%,transparent_76%)]" />
+                        <div className="absolute left-[3.4%] top-[38.8%] h-[74px] w-[74px] rounded-full border-[5px] border-[rgba(95,177,184,0.34)] bg-transparent shadow-[0_0_14px_rgba(67,140,148,0.34),0_0_34px_rgba(12,34,37,0.45)]" />
+                        <div className="absolute left-[9.25%] top-[32.9%] h-[20px] w-[20px] rounded-full border-[3px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_10px_rgba(67,140,148,0.28),0_0_20px_rgba(12,34,37,0.28)]" />
+                        <div className="absolute right-[4.2%] top-[41.6%] h-[78px] w-[78px] rounded-full border-[5px] border-[rgba(208,173,97,0.26)] bg-transparent shadow-[0_0_14px_rgba(204,168,92,0.18),0_0_34px_rgba(12,34,37,0.38)]" />
+                        <div className="absolute right-[9.25%] top-[36.6%] h-[22px] w-[22px] rounded-full border-[3px] border-[rgba(208,173,97,0.24)] bg-transparent shadow-[0_0_10px_rgba(204,168,92,0.18),0_0_20px_rgba(12,34,37,0.24)]" />
+                        <div className="absolute right-[14.2%] top-[33.6%] h-[10px] w-[10px] rounded-full border-[2px] border-[rgba(95,177,184,0.30)] bg-transparent shadow-[0_0_8px_rgba(67,140,148,0.22),0_0_14px_rgba(12,34,37,0.22)]" />
+                      </>
+                    )}
+                    {brandConfig.banner_image?.src && <BrandBanner />}
+                  </div>
+                  <div className="relative z-10 mx-auto flex max-w-[1220px] flex-col items-center text-center">
+                    <motion.div
+                      initial={{ opacity: 0, y: 18 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                      className="mx-auto max-w-[940px]"
                     >
-                      {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
-                    </div>
-                    <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-[#121417]" : "text-[hsl(0_0%_96%)]"}`}
-                      style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}
-                    >
-                      {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
-                    </h1>
-                    <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-[#70767d] md:text-[2rem]">
-                      <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent"
-                        style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
-                        {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
-                      </span>
-                      <span>{" "}</span>
-                      <span style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
-                        {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP’s, all in one place" })}
-                      </span>
-                    </div>
-                    <p
-                      className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]"
-                      style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}
-                    >
-                      {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
-                    </p>
-                  </motion.div>
+                      <div className="text-[0.82rem] font-semibold uppercase tracking-[0.03em] inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent"
+                        style={brandConfig.banner_image?.text_color ? { background: "none", WebkitTextFillColor: brandConfig.banner_image.text_color, color: brandConfig.banner_image.text_color } : undefined}
+                      >
+                        {tr("ppl.reinventedLanding.hero.bannerLabel", { defaultValue: "AI AGENT MARKETPLACE" })}
+                      </div>
+                      <h1 className={`mt-3 text-[2.1rem] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[2.1rem] ${light ? "text-[#121417]" : "text-[hsl(0_0%_96%)]"}`}
+                        style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}
+                      >
+                        {tr("ppl.reinventedLanding.hero.titleLine1", { defaultValue: "Discover enterprise-ready" })}
+                      </h1>
+                      <div className="mt-2 text-[2rem] font-normal leading-[1.14] tracking-[-0.03em] text-[#70767d] md:text-[2rem]">
+                        <span className="inline-block bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)] bg-clip-text text-transparent"
+                          style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
+                          {tr("ppl.reinventedLanding.hero.titleLine2Accent", { defaultValue: "Agents," })}
+                        </span>
+                        <span>{" "}</span>
+                        <span style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
+                          {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "MCPs, Skills, Data Products and Plugins, all in one place." })}
+                        </span>
+                      </div>
+                      <p
+                        className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]"
+                        style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}
+                      >
+                        {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCPs, skills, data products and plugins across Accenture" })}
+                      </p>
+                    </motion.div>
 
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
-                    className="mx-auto mt-10 flex w-full max-w-[600px] flex-col gap-3 md:flex-row md:items-center"
-                  >
-                    {/* <DropdownMenu open={assetTypeMenuOpen} onOpenChange={setAssetTypeMenuOpen}>
+                    <motion.div
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+                      className="mx-auto mt-10 flex w-full max-w-[600px] flex-col gap-3 md:flex-row md:items-center"
+                    >
+                      {/* <DropdownMenu open={assetTypeMenuOpen} onOpenChange={setAssetTypeMenuOpen}>
                       <DropdownMenuTrigger asChild>
                         <div className={`rounded-[12px] p-px md:w-[210px] ${landingTheme.heroSelectShell}`}>
                           <button
@@ -2072,34 +2016,34 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       </DropdownMenuContent>
                     </DropdownMenu> */}
 
-                    <div
-                      className={`relative flex-1 rounded-[12px] p-px ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]"}`}
-                      style={hasBrandColors ? { background: grad(90) } : undefined}
-                    >
-                      <div className={`relative overflow-hidden rounded-[11px] ${landingTheme.heroSearchShell}`}>
-                        <Search className={`absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 ${landingTheme.heroSearchIcon}`} />
-                        <input
-                          type="text"
-                          placeholder={tr("common.search", { defaultValue: "Search" })}
-                          value={searchText}
-                          onChange={(event) => setSearchText(event.target.value)}
-                          onKeyDown={handleHeroSearch}
-                          className={`h-[55px] w-full bg-transparent pl-[58px] pr-14 text-[16px] focus:outline-none ${landingTheme.heroSearchInput}`}
-                        />
-                        {searchText && (
-                          <button
-                            type="button"
-                            onClick={clearSearch}
-                            className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${landingTheme.heroSearchClear}`}
-                          >
-                            <XCircle className="h-5 w-5" />
-                          </button>
-                        )}
+                      <div
+                        className={`relative flex-1 rounded-[12px] p-px ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d5a84d_100%)]"}`}
+                        style={hasBrandColors ? { background: grad(90) } : undefined}
+                      >
+                        <div className={`relative overflow-hidden rounded-[11px] ${landingTheme.heroSearchShell}`}>
+                          <Search className={`absolute left-6 top-1/2 h-6 w-6 -translate-y-1/2 ${landingTheme.heroSearchIcon}`} />
+                          <input
+                            type="text"
+                            placeholder={tr("common.search", { defaultValue: "Search" })}
+                            value={searchText}
+                            onChange={(event) => setSearchText(event.target.value)}
+                            onKeyDown={handleHeroSearch}
+                            className={`h-[55px] w-full bg-transparent pl-[58px] pr-14 text-[16px] focus:outline-none ${landingTheme.heroSearchInput}`}
+                          />
+                          {searchText && (
+                            <button
+                              type="button"
+                              onClick={clearSearch}
+                              className={`absolute right-4 top-1/2 -translate-y-1/2 hover:opacity-70 ${landingTheme.heroSearchClear}`}
+                            >
+                              <XCircle className="h-5 w-5" />
+                            </button>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </motion.div>
+                    </motion.div>
 
-                  {/* <motion.div
+                    {/* <motion.div
                     initial={{ opacity: 0, y: 16 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
@@ -2114,229 +2058,229 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       <ArrowRight className="h-4 w-4" />
                     </button>
                   </motion.div> */}
+                  </div>
+                </section>
+
+                <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
+                  <div className={`h-px ${landingTheme.divider}`} />
                 </div>
-              </section>
 
-              <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
-                <div className={`h-px ${landingTheme.divider}`} />
-              </div>
+                <section
+                  id="featured-agents-section"
+                  className="px-6 pb-10 pt-6 md:px-10 md:pt-8 lg:px-12"
+                  style={landingTheme.featuredSectionStyle}
+                >
+                  <div className="mx-auto max-w-[1220px]">
+                    <div className="text-center">
+                      <h2
+                        className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
+                        style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
+                      >
+                        {tr("ppl.reinventedLanding.sections.featuredAgents", { defaultValue: "Featured AI Agents & Tools" })}
+                      </h2>
+                      <div className={`mt-7 flex flex-wrap items-center justify-center gap-10 text-[13px] ${landingTheme.tabsText}`}>
+                        {featuredTabs.map((tab) => {
+                          const isUpcoming = tab.status === "Upcoming";
+                          const isActiveTab = featuredTab === tab.id && !isUpcoming;
 
-              <section
-                id="featured-agents-section"
-                className="px-6 pb-10 pt-6 md:px-10 md:pt-8 lg:px-12"
-                style={landingTheme.featuredSectionStyle}
-              >
-                <div className="mx-auto max-w-[1220px]">
-                  <div className="text-center">
-                    <h2
-                      className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
-                      style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
-                    >
-                      {tr("ppl.reinventedLanding.sections.featuredAgents", { defaultValue: "Featured AI Agents & Tools" })}
-                    </h2>
-                    <div className={`mt-7 flex flex-wrap items-center justify-center gap-10 text-[13px] ${landingTheme.tabsText}`}>
-                      {featuredTabs.map((tab) => {
-                        const isUpcoming = tab.status === "Upcoming";
-                        const isActiveTab = featuredTab === tab.id && !isUpcoming;
-
-                        return (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            disabled={isUpcoming}
-                            onClick={() => {
-                              if (!isUpcoming) setFeaturedTab(tab.id);
-                            }}
-                            className={[
-                              "relative pb-3 transition-colors",
-                              isActiveTab ? landingTheme.tabActive : landingTheme.tabInactive,
-                              isUpcoming ? "cursor-not-allowed opacity-45" : "",
-                            ].join(" ")}
-                            title={isUpcoming ? tr("common.comingSoon", { defaultValue: "Coming soon" }) : tab.status}
-                          >
-                            {tab.assetTypeName}
-                            {isActiveTab && <span
-                              className={`absolute inset-x-0 bottom-0 mx-auto h-[2px] w-10 rounded-full ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d6aa48_100%)]"}`}
-                              style={hasBrandColors ? { background: grad(90) } : undefined}
-                            />}
+                          return (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              disabled={isUpcoming}
+                              onClick={() => {
+                                if (!isUpcoming) setFeaturedTab(tab.id);
+                              }}
+                              className={[
+                                "relative pb-3 transition-colors",
+                                isActiveTab ? landingTheme.tabActive : landingTheme.tabInactive,
+                                isUpcoming ? "cursor-not-allowed opacity-45" : "",
+                              ].join(" ")}
+                              title={isUpcoming ? tr("common.comingSoon", { defaultValue: "Coming soon" }) : tab.status}
+                            >
+                              {tab.assetTypeName}
+                              {isActiveTab && <span
+                                className={`absolute inset-x-0 bottom-0 mx-auto h-[2px] w-10 rounded-full ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#53c0c8_0%,#d6aa48_100%)]"}`}
+                                style={hasBrandColors ? { background: grad(90) } : undefined}
+                              />}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {filterLabel && (
+                        <div className={`mt-4 inline-flex items-center gap-3 rounded-full px-4 py-2 text-[12px] ${landingTheme.filterPill}`}>
+                          <span>{filterLabel}</span>
+                          <button type="button" onClick={onClearFilter} className="font-medium text-[hsl(186_54%_46%)] hover:opacity-80">
+                            {tr("common.clear", { defaultValue: "Clear" })}
                           </button>
-                        );
-                      })}
+                        </div>
+                      )}
                     </div>
-                    {filterLabel && (
-                      <div className={`mt-4 inline-flex items-center gap-3 rounded-full px-4 py-2 text-[12px] ${landingTheme.filterPill}`}>
-                        <span>{filterLabel}</span>
-                        <button type="button" onClick={onClearFilter} className="font-medium text-[hsl(186_54%_46%)] hover:opacity-80">
-                          {tr("common.clear", { defaultValue: "Clear" })}
-                        </button>
+
+                    {activeSearchQuery && (
+                      <div className="mt-10 text-left">
+                        <div className="flex items-center gap-3">
+                          <div className={`text-[1.1rem] font-medium ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
+                            {tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: activeSearchQuery })}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={clearSearch}
+                            aria-label={tr("common.clear", { defaultValue: "Clear search" })}
+                            title={tr("common.clear", { defaultValue: "Clear search" })}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:opacity-80 ${landingTheme.heroSearchClear}`}
+                          >
+                            <XCircle className="h-5 w-5" />
+                          </button>
+                        </div>
+                        {isSearchLoading && (
+                          <p className={`mt-1 text-sm ${landingTheme.loadingText}`}>
+                            {tr("common.searching", { defaultValue: "Searching..." })}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {isSearchLoading ? null : isSearchEmpty ? (
+                      <div className={`mt-12 rounded-[24px] border px-6 py-10 text-center text-sm ${landingTheme.emptyState}`}>
+                        {tr("ppl.reinventedLanding.sections.noAgentsFoundForQuery", { defaultValue: 'No agents found for "{{query}}"', query: activeSearchQuery })}
+                      </div>
+                    ) : isAgentResultsLoading ? (
+                      <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>
+                        {tr("common.loading", { defaultValue: "Loading..." })}
+                      </div>
+                    ) : (fetchMcpLoading || fetchSkillsLoading || fetchDataProductsLoading || SearcgAgentLoading) && featuredAssets.length === 0 ? (
+                      <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>{tr("ppl.reinventedLanding.sections.loadingFeaturedAssets", { defaultValue: "Loading featured assets..." })}</div>
+                    ) : featuredAssets.length === 0 ? (
+                      <div className={`mt-12 rounded-[24px] border px-6 py-10 text-center text-sm ${landingTheme.emptyState}`}>
+                        {tr("ppl.reinventedLanding.sections.noFeaturedAssets", { defaultValue: "No featured assets available for the selected view." })}
+                      </div>
+                    ) : (
+                      <div className="mt-10 grid gap-6 lg:grid-cols-3">
+                        {featuredAssets.map(({ asset, type }) => (
+                          <AssetPreviewCard
+                            key={`${type}-${asset.asset_id}`}
+                            asset={asset}
+                            type={type}
+                            light={light}
+                            isFavorite={selectedFavorite.some((item) => item?.asset_id === asset.asset_id)}
+                            onToggleFavorite={handleToggleFavorite}
+                            onPrimary={() => handleAssetPrimary(asset, type)}
+                            onDetails={() => handleAssetDetails(asset, type)}
+                            onDownload={() => (type === "plugins" ? handlePluginDownload(asset) : handleSkillDownload(asset))}
+                            runCount={type === "agents" ? agentRunCounts[asset.asset_id] : undefined}
+                          />
+                        ))}
+                      </div>
+                    )}
+
+                    {landingTotalPages > 1 && featuredAssets.length > 0 && (
+                      <div className="mt-12 flex justify-center">
+                        <Pagination>
+                          <PaginationContent className="gap-1">
+                            <PaginationItem>
+                              <PaginationPrevious
+                                href="#featured-agents-section"
+                                onClick={(event) => {
+                                  event.preventDefault();
+                                  if (landingCurrentPage <= 1) return;
+                                  if (featuredTab === "mcps") {
+                                    setLandingMcpPage(landingCurrentPage - 1);
+                                  } else if (featuredTab === "skills") {
+                                    setLandingSkillPage(landingCurrentPage - 1);
+                                  } else if (featuredTab === "data_products") {
+                                    setLandingDataProductPage(landingCurrentPage - 1);
+                                  } else if (featuredTab === "plugins") {
+                                    setLandingPluginPage(landingCurrentPage - 1);
+                                  } else {
+                                    setLandingPage(landingCurrentPage - 1);
+                                  }
+                                }}
+                                className={`mr-1 h-7 rounded-none border-r border-[#d4dbe0] px-2 text-[12px] text-[#4f5f6d] hover:bg-transparent ${landingCurrentPage <= 1 ? "pointer-events-none opacity-50" : ""}`}
+                              />
+                            </PaginationItem>
+
+                            {landingPaginationItems.map((item, index) => (
+                              item === "ellipsis" ? (
+                                <PaginationItem key={`ellipsis-${index}`}>
+                                  <PaginationEllipsis />
+                                </PaginationItem>
+                              ) : (
+                                <PaginationItem key={`page-${item}`}>
+                                  <PaginationLink
+                                    href="#featured-agents-section"
+                                    size="icon"
+                                    isActive={landingCurrentPage === item}
+                                    onClick={(event) => {
+                                      event.preventDefault();
+                                      if (featuredTab === "mcps") {
+                                        setLandingMcpPage(item);
+                                      } else if (featuredTab === "skills") {
+                                        setLandingSkillPage(item);
+                                      } else if (featuredTab === "data_products") {
+                                        setLandingDataProductPage(item);
+                                      } else if (featuredTab === "plugins") {
+                                        setLandingPluginPage(item);
+                                      } else {
+                                        setLandingPage(item);
+                                      }
+                                    }}
+                                    style={landingCurrentPage === item ? {
+                                      border: "2px solid transparent",
+                                      backgroundImage: hasBrandColors
+                                        ? (light
+                                          ? `linear-gradient(#ffffff,#ffffff), ${grad(90)}`
+                                          : `linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), ${grad(90)}`)
+                                        : (light
+                                          ? "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"
+                                          : "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"),
+                                      backgroundOrigin: "border-box",
+                                      backgroundClip: "padding-box, border-box",
+                                      color: light ? "#2f2947" : "hsl(0 0% 96%)",
+                                    } : undefined}
+                                    className={landingCurrentPage === item
+                                      ? `mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_96%)]"}`
+                                      : "mx-[1px] h-7 w-7 rounded-full bg-transparent text-[12px] text-[#4a5f6c] hover:bg-transparent"}
+                                  >
+                                    {item}
+                                  </PaginationLink>
+                                </PaginationItem>
+                              )
+                            ))}
+
+                            <PaginationItem>
+                              <PaginationNext
+                                href="#featured-agents-section"
+                                onClick={(event) => {
+                                  event.preventDefault();
+                                  if (landingCurrentPage >= landingTotalPages) return;
+                                  if (featuredTab === "mcps") {
+                                    setLandingMcpPage(landingCurrentPage + 1);
+                                  } else if (featuredTab === "skills") {
+                                    setLandingSkillPage(landingCurrentPage + 1);
+                                  } else if (featuredTab === "data_products") {
+                                    setLandingDataProductPage(landingCurrentPage + 1);
+                                  } else if (featuredTab === "plugins") {
+                                    setLandingPluginPage(landingCurrentPage + 1);
+                                  } else {
+                                    setLandingPage(landingCurrentPage + 1);
+                                  }
+                                }}
+                                className={`ml-1 h-7 rounded-none border-l border-[#d4dbe0] px-2 text-[12px] text-[#4f5f6d] hover:bg-transparent ${landingCurrentPage >= landingTotalPages ? "pointer-events-none opacity-50" : ""}`}
+                              />
+                            </PaginationItem>
+                          </PaginationContent>
+                        </Pagination>
                       </div>
                     )}
                   </div>
+                </section>
 
-                  {activeSearchQuery && (
-                    <div className="mt-10 text-left">
-                      <div className="flex items-center gap-3">
-                        <div className={`text-[1.1rem] font-medium ${light ? "text-[#20353a]" : "text-[hsl(0_0%_96%)]"}`}>
-                          {tr("ppl.marketplace.title.search", { defaultValue: "Search: {{query}}", query: activeSearchQuery })}
-                        </div>
-                        <button
-                          type="button"
-                          onClick={clearSearch}
-                          aria-label={tr("common.clear", { defaultValue: "Clear search" })}
-                          title={tr("common.clear", { defaultValue: "Clear search" })}
-                          className={`inline-flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:opacity-80 ${landingTheme.heroSearchClear}`}
-                        >
-                          <XCircle className="h-5 w-5" />
-                        </button>
-                      </div>
-                      {isSearchLoading && (
-                        <p className={`mt-1 text-sm ${landingTheme.loadingText}`}>
-                          {tr("common.searching", { defaultValue: "Searching..." })}
-                        </p>
-                      )}
-                    </div>
-                  )}
-
-                  {isSearchLoading ? null : isSearchEmpty ? (
-                    <div className={`mt-12 rounded-[24px] border px-6 py-10 text-center text-sm ${landingTheme.emptyState}`}>
-                      {tr("ppl.reinventedLanding.sections.noAgentsFoundForQuery", { defaultValue: 'No agents found for "{{query}}"', query: activeSearchQuery })}
-                    </div>
-                  ) : isAgentResultsLoading ? (
-                    <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>
-                      {tr("common.loading", { defaultValue: "Loading..." })}
-                    </div>
-                  ) : (fetchMcpLoading || fetchSkillsLoading || fetchDataProductsLoading || SearcgAgentLoading) && featuredAssets.length === 0 ? (
-                    <div className={`mt-12 text-center text-sm ${landingTheme.loadingText}`}>{tr("ppl.reinventedLanding.sections.loadingFeaturedAssets", { defaultValue: "Loading featured assets..." })}</div>
-                  ) : featuredAssets.length === 0 ? (
-                    <div className={`mt-12 rounded-[24px] border px-6 py-10 text-center text-sm ${landingTheme.emptyState}`}>
-                      {tr("ppl.reinventedLanding.sections.noFeaturedAssets", { defaultValue: "No featured assets available for the selected view." })}
-                    </div>
-                  ) : (
-                    <div className="mt-10 grid gap-6 lg:grid-cols-3">
-                      {featuredAssets.map(({ asset, type }) => (
-                        <AssetPreviewCard
-                          key={`${type}-${asset.asset_id}`}
-                          asset={asset}
-                          type={type}
-                          light={light}
-                          isFavorite={selectedFavorite.some((item) => item?.asset_id === asset.asset_id)}
-                          onToggleFavorite={handleToggleFavorite}
-                          onPrimary={() => handleAssetPrimary(asset, type)}
-                          onDetails={() => handleAssetDetails(asset, type)}
-                          onDownload={() => (type === "plugins" ? handlePluginDownload(asset) : handleSkillDownload(asset))}
-                          runCount={type === "agents" ? agentRunCounts[asset.asset_id] : undefined}
-                        />
-                      ))}
-                    </div>
-                  )}
-
-                  {landingTotalPages > 1 && featuredAssets.length > 0 && (
-                    <div className="mt-12 flex justify-center">
-                      <Pagination>
-                        <PaginationContent className="gap-1">
-                          <PaginationItem>
-                            <PaginationPrevious
-                              href="#featured-agents-section"
-                              onClick={(event) => {
-                                event.preventDefault();
-                                if (landingCurrentPage <= 1) return;
-                                if (featuredTab === "mcps") {
-                                  setLandingMcpPage(landingCurrentPage - 1);
-                                } else if (featuredTab === "skills") {
-                                  setLandingSkillPage(landingCurrentPage - 1);
-                                } else if (featuredTab === "data_products") {
-                                  setLandingDataProductPage(landingCurrentPage - 1);
-                                } else if (featuredTab === "plugins") {
-                                  setLandingPluginPage(landingCurrentPage - 1);
-                                } else {
-                                  setLandingPage(landingCurrentPage - 1);
-                                }
-                              }}
-                              className={`mr-1 h-7 rounded-none border-r border-[#d4dbe0] px-2 text-[12px] text-[#4f5f6d] hover:bg-transparent ${landingCurrentPage <= 1 ? "pointer-events-none opacity-50" : ""}`}
-                            />
-                          </PaginationItem>
-
-                          {landingPaginationItems.map((item, index) => (
-                            item === "ellipsis" ? (
-                              <PaginationItem key={`ellipsis-${index}`}>
-                                <PaginationEllipsis />
-                              </PaginationItem>
-                            ) : (
-                              <PaginationItem key={`page-${item}`}>
-                                <PaginationLink
-                                  href="#featured-agents-section"
-                                  size="icon"
-                                  isActive={landingCurrentPage === item}
-                                  onClick={(event) => {
-                                    event.preventDefault();
-                                    if (featuredTab === "mcps") {
-                                      setLandingMcpPage(item);
-                                    } else if (featuredTab === "skills") {
-                                      setLandingSkillPage(item);
-                                    } else if (featuredTab === "data_products") {
-                                      setLandingDataProductPage(item);
-                                    } else if (featuredTab === "plugins") {
-                                      setLandingPluginPage(item);
-                                    } else {
-                                      setLandingPage(item);
-                                    }
-                                  }}
-                                  style={landingCurrentPage === item ? {
-                                    border: "2px solid transparent",
-                                    backgroundImage: hasBrandColors
-                                      ? (light
-                                        ? `linear-gradient(#ffffff,#ffffff), ${grad(90)}`
-                                        : `linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), ${grad(90)}`)
-                                      : (light
-                                        ? "linear-gradient(#ffffff,#ffffff), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"
-                                        : "linear-gradient(hsl(183 30% 12%),hsl(183 30% 12%)), linear-gradient(90deg,#53c0c8 0%,#d5a84d 100%)"),
-                                    backgroundOrigin: "border-box",
-                                    backgroundClip: "padding-box, border-box",
-                                    color: light ? "#2f2947" : "hsl(0 0% 96%)",
-                                  } : undefined}
-                                  className={landingCurrentPage === item
-                                    ? `mx-[1px] h-7 w-7 rounded-full text-[12px] font-semibold ${light ? "text-[#2f2947]" : "text-[hsl(0_0%_96%)]"}`
-                                    : "mx-[1px] h-7 w-7 rounded-full bg-transparent text-[12px] text-[#4a5f6c] hover:bg-transparent"}
-                                >
-                                  {item}
-                                </PaginationLink>
-                              </PaginationItem>
-                            )
-                          ))}
-
-                          <PaginationItem>
-                            <PaginationNext
-                              href="#featured-agents-section"
-                              onClick={(event) => {
-                                event.preventDefault();
-                                if (landingCurrentPage >= landingTotalPages) return;
-                                if (featuredTab === "mcps") {
-                                  setLandingMcpPage(landingCurrentPage + 1);
-                                } else if (featuredTab === "skills") {
-                                  setLandingSkillPage(landingCurrentPage + 1);
-                                } else if (featuredTab === "data_products") {
-                                  setLandingDataProductPage(landingCurrentPage + 1);
-                                } else if (featuredTab === "plugins") {
-                                  setLandingPluginPage(landingCurrentPage + 1);
-                                } else {
-                                  setLandingPage(landingCurrentPage + 1);
-                                }
-                              }}
-                              className={`ml-1 h-7 rounded-none border-l border-[#d4dbe0] px-2 text-[12px] text-[#4f5f6d] hover:bg-transparent ${landingCurrentPage >= landingTotalPages ? "pointer-events-none opacity-50" : ""}`}
-                            />
-                          </PaginationItem>
-                        </PaginationContent>
-                      </Pagination>
-                    </div>
-                  )}
+                <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
+                  <div className={`h-px ${landingTheme.divider}`} />
                 </div>
-              </section>
 
-              <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
-                <div className={`h-px ${landingTheme.divider}`} />
-              </div>
-
-              {/* <section id="featured-categories-section" className={`px-6 py-8 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
+                {/* <section id="featured-categories-section" className={`px-6 py-8 md:px-10 lg:px-12 ${landingTheme.categoriesSection}`}>
                 <div className="mx-auto max-w-[1220px] text-center text-white">
                   <h2 className="text-[2rem] font-light tracking-[-0.03em] md:text-[2.5rem]">{tr("ppl.reinventedLanding.sections.featuredCategoriesIndustries", { defaultValue: "Featured categories and industries" })}</h2>
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-6 text-[11px] text-white/85">
@@ -2384,171 +2328,171 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 </div>
               </section> */}
 
-              <section
-                className="px-6 py-[35px] md:px-10 lg:px-12"
-                style={landingTheme.whySectionStyle}
-              >
-                <div className="mx-auto max-w-[1220px]">
-                  <div className="text-center">
-                    <h2 className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
-                      style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
-                    >
-                      {tr("ppl.reinventedLanding.register.title", { defaultValue: "Want to register Agents & MCPs" })}
-                    </h2>
-                    <p className={`mt-2 text-[13px] ${landingTheme.whySubtext}`}>
-                      {tr("ppl.reinventedLanding.register.subtitle", { defaultValue: "The Marketplace enables onboarding of agents through multiple registration models while ensuring alignment with industry standards for agent orchestration" })}
-                    </p>
-                  </div>
-
-                  <div className="mt-8 flex justify-center">
-                    <div title={persona !== "engineering" ? tr("common.noPermission", { defaultValue: "The current user role does not have the required permissions to perform this action." }) : ""}>
-                      <button
-                        type="button"
-                        onClick={() => navigate(registerAssetPath)}
-                        className={[
-                          "group flex w-full max-w-[22rem] items-center gap-3 rounded-[18px] border px-4 py-3 text-left shadow-[0_10px_28px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-[1px]",
-                          light
-                            ? "border-[rgba(221,229,233,0.95)] bg-white hover:border-[rgba(188,218,208,0.95)] hover:shadow-[0_16px_36px_rgba(162,185,176,0.18)]"
-                            : "border-[hsl(183_25%_20%)] bg-[hsl(183_29%_13%)] hover:border-[hsl(174_28%_36%)] hover:shadow-[0_16px_36px_rgba(4,16,18,0.35)]",
-                        ].join(" ")}
-                        style={{ pointerEvents: persona !== "engineering" ? "none" : "default" }}
+                <section
+                  className="px-6 py-[35px] md:px-10 lg:px-12"
+                  style={landingTheme.whySectionStyle}
+                >
+                  <div className="mx-auto max-w-[1220px]">
+                    <div className="text-center">
+                      <h2 className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
+                        style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
                       >
-                        <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${hasBrandColors ? "" : "bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)]"} text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]`}
-                          style={hasBrandColors ? { background: grad(135) } : undefined}
+                        {tr("ppl.reinventedLanding.register.title", { defaultValue: "Want to register Agents, MCPs, Skills, Data Products and Plugins" })}
+                      </h2>
+                      <p className={`mt-2 text-[13px] ${landingTheme.whySubtext}`}>
+                        {tr("ppl.reinventedLanding.register.subtitle", { defaultValue: "The Marketplace enables onboarding of agents through multiple registration models while ensuring alignment with industry standards for agent orchestration" })}
+                      </p>
+                    </div>
+
+                    <div className="mt-8 flex justify-center">
+                      <div title={persona !== "engineering" ? tr("common.noPermission", { defaultValue: "The current user role does not have the required permissions to perform this action." }) : ""}>
+                        <button
+                          type="button"
+                          onClick={handleRegisterAssetClick}
+                          className={[
+                            "group flex w-full max-w-[22rem] items-center gap-3 rounded-[18px] border px-4 py-3 text-left shadow-[0_10px_28px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-[1px]",
+                            light
+                              ? "border-[rgba(221,229,233,0.95)] bg-white hover:border-[rgba(188,218,208,0.95)] hover:shadow-[0_16px_36px_rgba(162,185,176,0.18)]"
+                              : "border-[hsl(183_25%_20%)] bg-[hsl(183_29%_13%)] hover:border-[hsl(174_28%_36%)] hover:shadow-[0_16px_36px_rgba(4,16,18,0.35)]",
+                          ].join(" ")}
                         >
-                          <Sparkles className="h-[18px] w-[18px]" />
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className={`block text-[14px] font-medium ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
-                            {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an agent" })}
+                          <span
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${hasBrandColors ? "" : "bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)]"} text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]`}
+                            style={hasBrandColors ? { background: grad(135) } : undefined}
+                          >
+                            <Sparkles className="h-[18px] w-[18px]" />
                           </span>
-                          <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
-                            {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add custom knowledge, workflows, and skills to the Marketplace" })}
+                          <span className="min-w-0 flex-1">
+                            <span className={`block text-[14px] font-medium ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
+                              {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an asset" })}
+                            </span>
+                            <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
+                              {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add agents, MCPs, skills, data products and plugins" })}
+                            </span>
                           </span>
-                        </span>
-                      </button>
+                        </button>
+                      </div>
                     </div>
                   </div>
+                </section>
+
+                <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
+                  <div className={`h-px ${landingTheme.divider}`} />
                 </div>
-              </section>
 
-              <div className="mx-auto -mt-1 max-w-[1220px] px-6 md:px-10 lg:px-12">
-                <div className={`h-px ${landingTheme.divider}`} />
-              </div>
+                <section
+                  className="px-6 py-[25px] md:px-10 lg:px-12"
+                  style={landingTheme.whySectionStyle}
+                >
+                  <div className="mx-auto max-w-[1220px]">
+                    <div className="text-center">
+                      <h2
+                        className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
+                        style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
+                      >{tr("ppl.reinventedLanding.why.title", { defaultValue: "Why Marketplace" })}</h2>
+                      <p className={`mt-2 text-[13px] ${landingTheme.whySubtext}`}>{tr("ppl.reinventedLanding.why.subtitle", { defaultValue: "Why leading enterprises choose Accenture's AI Agent Marketplace." })}</p>
+                    </div>
 
-              <section
-                className="px-6 py-[25px] md:px-10 lg:px-12"
-                style={landingTheme.whySectionStyle}
-              >
-                <div className="mx-auto max-w-[1220px]">
-                  <div className="text-center">
-                    <h2
-                      className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
-                      style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
-                    >{tr("ppl.reinventedLanding.why.title", { defaultValue: "Why Marketplace" })}</h2>
-                    <p className={`mt-2 text-[13px] ${landingTheme.whySubtext}`}>{tr("ppl.reinventedLanding.why.subtitle", { defaultValue: "Why leading enterprises choose Accenture's AI Agent Marketplace." })}</p>
-                  </div>
-
-                  <div className="mx-auto mt-10 grid max-w-[980px] gap-6 lg:grid-cols-3">
-                    {whyMarketplaceCards.map((card) => (
-                      <div
-                        key={card.titleKey}
-                        className={`rounded-[22px] p-px ${landingTheme.whyCardShell}`}
-                        style={landingTheme.whyCardShellStyle}
-                      >
-                        <div className={`flex h-full min-h-[238px] flex-col rounded-[21px] px-10 pb-7 pt-6 text-center ${landingTheme.whyCardSurface}`}>
-                          <div className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${landingTheme.whyCardIcon}`} style={landingTheme.whyCardIconStyle}>
-                            <card.icon className="h-[19px] w-[19px]" />
+                    <div className="mx-auto mt-10 grid max-w-[980px] gap-6 lg:grid-cols-3">
+                      {whyMarketplaceCards.map((card) => (
+                        <div
+                          key={card.titleKey}
+                          className={`rounded-[22px] p-px ${landingTheme.whyCardShell}`}
+                          style={landingTheme.whyCardShellStyle}
+                        >
+                          <div className={`flex h-full min-h-[238px] flex-col rounded-[21px] px-10 pb-7 pt-6 text-center ${landingTheme.whyCardSurface}`}>
+                            <div className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${landingTheme.whyCardIcon}`} style={landingTheme.whyCardIconStyle}>
+                              <card.icon className="h-[19px] w-[19px]" />
+                            </div>
+                            <h3 className={`mt-6 text-[18px] font-medium tracking-[-0.02em] ${landingTheme.whyCardTitle}`}>{tr(card.titleKey, { defaultValue: card.defaultTitle })}</h3>
+                            <p className={`mt-2 text-[11px] leading-[1.45] ${landingTheme.whyCardBody}`}>{tr(card.bodyKey, { defaultValue: card.defaultBody })}</p>
+                            <ul className={`mx-auto mt-5 space-y-1.5 text-left text-[11px] leading-[1.55] ${landingTheme.whyCardBullet}`}>
+                              {card.bullets.map((bullet) => (
+                                <li key={bullet.key} className="flex gap-2">
+                                  <span className={`mt-[7px] h-[4px] w-[4px] rounded-full ${landingTheme.whyCardBulletDot}`} />
+                                  <span>{tr(bullet.key, { defaultValue: bullet.defaultText })}</span>
+                                </li>
+                              ))}
+                            </ul>
                           </div>
-                          <h3 className={`mt-6 text-[18px] font-medium tracking-[-0.02em] ${landingTheme.whyCardTitle}`}>{tr(card.titleKey, { defaultValue: card.defaultTitle })}</h3>
-                          <p className={`mt-2 text-[11px] leading-[1.45] ${landingTheme.whyCardBody}`}>{tr(card.bodyKey, { defaultValue: card.defaultBody })}</p>
-                          <ul className={`mx-auto mt-5 space-y-1.5 text-left text-[11px] leading-[1.55] ${landingTheme.whyCardBullet}`}>
-                            {card.bullets.map((bullet) => (
-                              <li key={bullet.key} className="flex gap-2">
-                                <span className={`mt-[7px] h-[4px] w-[4px] rounded-full ${landingTheme.whyCardBulletDot}`} />
-                                <span>{tr(bullet.key, { defaultValue: bullet.defaultText })}</span>
-                              </li>
-                            ))}
-                          </ul>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </section>
+                </section>
 
-            </main>
-          ) : (
-            <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-12 pt-16 md:px-10 lg:px-12">
-              <div className="mx-auto max-w-[1440px]">
-                <Outlet
-                  key={outletKey}
-                  context={{
-                    t: tokens,
-                    filtered,
-                    totalAgentCount,
-                    agentPage,
-                    agentPageSize: AGENT_PAGE_SIZE,
-                    setAgentPage,
-                    setRunningAgent,
-                    light,
-                    activeFilter: sidebarFilter,
-                    setActiveFilter: setSidebarFilter,
-                    activeFilters,
-                    setActiveFilters,
-                    onClearActiveFilters,
-                    filterLabel,
-                    onClearFilter,
-                    catalogSections,
-                    marketplaceView,
-                    setMarketplaceView,
-                    marketplaceVariant: isExploreRoute ? "preview" : "default",
-                    searchText,
-                    setSearchText,
-                    searchData,
-                    allAgentsData,
-                    allMcpsData,
-                    allSkillsData,
-                    allDataProductsData,
-                    setFiltered,
-                    SearcgAgentLoading,
-                    fetchAgentLoading,
-                    searchTriggered,
-                    triggerSearch,
-                    persona,
-                  }}
-                />
+              </main>
+            ) : (
+              <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-12 pt-16 md:px-10 lg:px-12">
+                <div className="mx-auto max-w-[1440px]">
+                  <Outlet
+                    key={outletKey}
+                    context={{
+                      t: tokens,
+                      filtered,
+                      totalAgentCount,
+                      agentPage,
+                      agentPageSize: AGENT_PAGE_SIZE,
+                      setAgentPage,
+                      setRunningAgent,
+                      light,
+                      activeFilter: sidebarFilter,
+                      setActiveFilter: setSidebarFilter,
+                      activeFilters,
+                      setActiveFilters,
+                      onClearActiveFilters,
+                      filterLabel,
+                      onClearFilter,
+                      catalogSections,
+                      marketplaceView,
+                      setMarketplaceView,
+                      marketplaceVariant: isExploreRoute ? "preview" : "default",
+                      searchText,
+                      setSearchText,
+                      searchData,
+                      allAgentsData,
+                      allMcpsData,
+                      allSkillsData,
+                      allDataProductsData,
+                      setFiltered,
+                      SearcgAgentLoading,
+                      fetchAgentLoading,
+                      searchTriggered,
+                      triggerSearch,
+                      persona,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className={`px-6 pb-4 text-center text-[12px] ${landingTheme.footerBody}`}>
+            {tr("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
+          </div>
+
+          {showPermissionPopup && (
+            <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 px-4">
+              <div
+                className={`w-full max-w-[560px] rounded-2xl border p-6 shadow-[0_18px_46px_rgba(2,12,22,0.28)] ${light
+                  ? "border-[hsl(200_15%_86%)] bg-white"
+                  : "border-[hsl(183_25%_20%)] bg-[hsl(183_30%_12%)]"}`}
+              >
+                <p className={`text-sm leading-[1.55] ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
+                  {noPermissionPopupMessage}
+                </p>
+                <div className="mt-5 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setShowPermissionPopup(false)}
+                    className="inline-flex h-9 min-w-[76px] items-center justify-center rounded-[10px] bg-[#53c0c8] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#40aeb6]"
+                  >
+                    OK
+                  </button>
+                </div>
               </div>
             </div>
           )}
-          <footer className={`px-6 pt-10 pb-4 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
-            <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
-              <div>
-                <h3
-                  className={`whitespace-nowrap bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
-                  style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
-                >{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
-                <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
-                  {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
-                </p>
-              </div>
-
-              {footerColumns.map((column) => (
-                <div key={column.titleKey}>
-                  <h4 className={`text-[14px] font-medium ${landingTheme.footerHeading}`}>{tr(column.titleKey, { defaultValue: column.defaultTitle })}</h4>
-                  <div className={`mt-4 space-y-3 text-[13px] ${landingTheme.footerLink}`}>
-                    {column.links.map((link) => (
-                      <div key={link.key}>{tr(link.key, { defaultValue: link.defaultText })}</div>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className={`mt-6 border-t pt-4 text-center text-[12px] ${landingTheme.footerCopyright} ${landingTheme.footerBody}`}>
-              {tr("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
-            </div>
-          </footer>
         </div>
       </div>
 
