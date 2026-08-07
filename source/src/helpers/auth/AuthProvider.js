@@ -2,9 +2,10 @@ import React, { useEffect, useState } from "react";
 import { useDispatch } from "react-redux";
 import keycloak from "./keycloak";
 import { setUser } from "../../store/actions/common.action";
-import { isUserActive, markUserActivity } from "./userActivityService";
+import { beginUserSession, isUserActive, markUserActivity } from "./userActivityService";
 import ToastController from "../../shared-components/GlobalToastAlert/ToastController";
 import { navigateToLoginPage } from "./logoutFlow";
+import { clearUserSession } from "./logoutActions";
 
 
 const extractUserData = (keycloak) => {
@@ -58,11 +59,13 @@ const AuthProvider = ({ children }) => {
     const [initialized, setInitialized] = useState(false);
     const [error, setError] = useState(null);
     const dispatch = useDispatch();
+    const logoutToastDurationMs = 10000;
 
     useEffect(() => {
         let cancelled = false;
         let inactivityCheckInterval;
         let isLoggingOut = false;
+        let logoutTimer;
 
         const activityEvents = [
             "pointerdown",
@@ -87,11 +90,13 @@ const AuthProvider = ({ children }) => {
         const finalizeLogout = (expired = false, reason = "Logging out user") => {
             if (isLoggingOut) return;
             isLoggingOut = true;
+            if (logoutTimer) {
+                window.clearTimeout(logoutTimer);
+                logoutTimer = null;
+            }
             if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
             console.warn(reason);
-            keycloak.clearToken();
-            dispatch(setUser(null));
-            navigateToLoginPage(expired);
+            clearUserSession(dispatch, expired);
         };
 
         const scheduleLogout = (
@@ -101,11 +106,25 @@ const AuthProvider = ({ children }) => {
         ) => {
             if (isLoggingOut) return;
             isLoggingOut = true;
+            if (logoutTimer) {
+                window.clearTimeout(logoutTimer);
+            }
             if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
             console.warn(reason);
 
+            logoutTimer = window.setTimeout(() => {
+                logoutTimer = null;
+                isLoggingOut = false;
+                finalizeLogout(expired, reason);
+            }, logoutToastDurationMs);
+
             ToastController.show(message, {
+                duration: logoutToastDurationMs,
                 onFinish: () => {
+                    if (logoutTimer) {
+                        window.clearTimeout(logoutTimer);
+                        logoutTimer = null;
+                    }
                     isLoggingOut = false;
                     finalizeLogout(expired, reason);
                 },
@@ -155,7 +174,7 @@ const AuthProvider = ({ children }) => {
                 //  AUTHENTICATED   
                 const userData = extractUserData(keycloak);
                 dispatch(setUser(userData));
-                markUserActivity();
+                beginUserSession();
 
                 //  TOKEN EXPIRY HANDLING             
                 keycloak.onTokenExpired = async () => {
@@ -216,6 +235,9 @@ const AuthProvider = ({ children }) => {
 
         return () => {
             cancelled = true;
+            if (logoutTimer) {
+                window.clearTimeout(logoutTimer);
+            }
             if (inactivityCheckInterval) clearInterval(inactivityCheckInterval);
             keycloak.onTokenExpired = null;      
             keycloak.onAuthRefreshError = null; 
