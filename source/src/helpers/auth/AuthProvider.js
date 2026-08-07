@@ -71,11 +71,20 @@ const AuthProvider = ({ children }) => {
             "pointerdown",
             "click",
             "mousemove",
+            "wheel",
             "keydown",
-            "scroll",
             "touchstart",
+            "touchmove",
             "focus",
         ];
+        const addPassiveListener = (target, eventName, handler, useCapture = false) => {
+            target.addEventListener(eventName, handler, { passive: true, capture: useCapture });
+        };
+
+        const removePassiveListener = (target, eventName, handler, useCapture = false) => {
+            target.removeEventListener(eventName, handler, useCapture);
+        };
+
         const handleVisibilityChange = () => {
             if (document.visibilityState === "visible") {
                 markUserActivity();
@@ -83,8 +92,9 @@ const AuthProvider = ({ children }) => {
         };
 
         activityEvents.forEach((eventName) => {
-            window.addEventListener(eventName, markUserActivity, { passive: true });
+            addPassiveListener(window, eventName, markUserActivity);
         });
+        addPassiveListener(document, "scroll", markUserActivity, true);
         document.addEventListener("visibilitychange", handleVisibilityChange);
 
         const finalizeLogout = (expired = false, reason = "Logging out user") => {
@@ -242,8 +252,9 @@ const AuthProvider = ({ children }) => {
             keycloak.onTokenExpired = null;      
             keycloak.onAuthRefreshError = null; 
             activityEvents.forEach((eventName) => {
-                window.removeEventListener(eventName, markUserActivity);
+                removePassiveListener(window, eventName, markUserActivity);
             });
+            removePassiveListener(document, "scroll", markUserActivity, true);
             document.removeEventListener("visibilitychange", handleVisibilityChange);
         };
     }, [dispatch]);
