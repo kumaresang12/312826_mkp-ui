@@ -288,19 +288,28 @@ const parseManifestPayloadData = (data) => {
   if (data == null || data === "") {
     return { error: "missing" };
   }
-  if (typeof data === "object") {
-    return { parsed: data };
-  }
-  if (typeof data === "string") {
-    const trimmed = data.trim();
-    if (!trimmed) return { error: "missing" };
-    try {
-      return { parsed: JSON.parse(trimmed) };
-    } catch {
-      return { error: "invalid" };
+
+  let value = data;
+
+  for (let i = 0; i < 5; i++) {
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (!trimmed) return { error: "missing" };
+      try {
+        value = JSON.parse(trimmed);
+      } catch {
+        return { error: "invalid" };
+      }
+      continue;
     }
+    break;
   }
-  return { error: "invalid" };
+
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { error: "invalid_type" };
+  }
+
+  return { parsed: value };
 };
 
 const buildManifestFileFromParsed = (parsedManifest) => {
@@ -523,6 +532,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
   const { t: tr } = useTranslation();
   const { theme } = usePPLTheme();
   const { roles = [], email: userEmail, username: userUsername } = useSelector((state) => state.UserReducer || {});
+  const selectedLanguage = useSelector((state) => state?.commonReducer.currentLang);
   const userrole = roles;
   const normalizeRoleValue = (role) => {
     if (typeof role === "string") return role.trim().toLowerCase();
@@ -866,6 +876,7 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
         variables: {
           filePath,
           fileName: "report.json",
+          lang: selectedLanguage,
         },
       });
       const payload = response?.data?.fetchDataHubFileContent;
@@ -1231,14 +1242,21 @@ export function ContributionStatusTable({ user, contributions, isLoading = false
       if (parsedResult.error === "missing") {
         await handlePostUpdateFailure({
           title: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailed", { defaultValue: "Manifest Fetch Failed" }),
-          description: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailedDesc", { defaultValue: "Unable to fetch manifest for validation." }),
+          description: tr("ppl.registerActivate.dashboard.authModal.manifestDataMissing", { defaultValue: "Manifest data is missing." }),
         });
         return;
       }
-      if (parsedResult.error === "invalid" || !parsedResult.parsed) {
+      if (parsedResult.error === "invalid") {
         await handlePostUpdateFailure({
-          title: tr("ppl.registerActivate.dashboard.authModal.manifestFetchFailed", { defaultValue: "Manifest Fetch Failed" }),
+          title: tr("ppl.registerActivate.dashboard.authModal.manifestInvalid", { defaultValue: "Invalid Manifest" }),
           description: tr("ppl.registerActivate.dashboard.authModal.manifestParseError", { defaultValue: "Unable to parse manifest fetched from object store." }),
+        });
+        return;
+      }
+      if (parsedResult.error === "invalid_type" || !parsedResult.parsed) {
+        await handlePostUpdateFailure({
+          title: tr("ppl.registerActivate.dashboard.authModal.manifestInvalid", { defaultValue: "Invalid Manifest" }),
+          description: tr("ppl.registerActivate.dashboard.authModal.manifestNotObject", { defaultValue: "Fetched manifest must be a valid JSON object." }),
         });
         return;
       }

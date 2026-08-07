@@ -9,29 +9,32 @@ const MotionDiv = motion.div;
 function parseTxtToSections(text) {
   const lines = text.split("\n").map(l => l.trim()).filter(Boolean);
   const sections = [];
-  let i = 0;
 
-  // Skip the first line if it's a main title (agent name)
-  if (lines.length > 0 && lines[0] && !lines[0].includes(":")) {
-    i = 1;
-  }
+  // A heading is a short line (< 30 chars) that doesn't start with <<
+  // Works for both <<>> templates and real content paragraphs
+  const isHeading = (line) => line.length < 30 && !line.startsWith("<<");
+
+  // Skip first line (agent name / main title)
+  let i = 1;
 
   while (i < lines.length) {
-    const title = lines[i];
-    i++;
-    // Collect content lines until next section title (short line followed by paragraph)
-    let content = "";
-    while (i < lines.length) {
-      const nextLine = lines[i];
-      // If it's a short line (likely a title) and the following line exists and is longer, break
-      if (nextLine.length < 30 && i + 1 < lines.length && lines[i + 1].length > 40) {
-        break;
-      }
-      content += (content ? " " : "") + nextLine;
+    if (isHeading(lines[i])) {
+      const title = lines[i];
       i++;
-    }
-    if (title && content) {
-      sections.push({ title, content });
+      const contentLines = [];
+      while (i < lines.length && !isHeading(lines[i])) {
+        contentLines.push(lines[i]);
+        i++;
+      }
+      if (title && contentLines.length > 0) {
+        // Strip << >> markers if present (template placeholders)
+        const content = contentLines
+          .map(l => l.replace(/^<<\s*/, "").replace(/\s*>>$/, "").trim())
+          .join(" ");
+        sections.push({ title, content });
+      }
+    } else {
+      i++;
     }
   }
   return sections;
@@ -111,9 +114,9 @@ export default function WikiDocBody({ src, backupSrc, content, t, light, expande
 
   if (error) {
     return (
-      <div className={`flex flex-col items-center justify-center gap-2 py-16 rounded-xl ${light ? "bg-[hsl(0_72%_50%/0.06)]" : "bg-[hsl(0_72%_50%/0.1)]"}`}>
-        <AlertTriangle className="h-5 w-5 text-[hsl(0_72%_55%)] shrink-0" />
-        <p className={`text-sm font-medium ${t.textPrimary}`}>Failed to load wiki content</p>
+      <div className="flex flex-col items-center justify-center py-16 gap-2">
+        <BookOpen className={`h-8 w-8 ${t.textMuted}`} />
+        <p className={`text-sm ${t.textMuted}`}>Wiki is not available.</p>
       </div>
     );
   }

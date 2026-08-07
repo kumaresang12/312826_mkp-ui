@@ -2,6 +2,9 @@
   "common": {
     "language": "Language",
     "changeLanguage": "Change language",
+    "signedIn": "Signed in",
+    "logout": "Logout",
+    "publisher": "Publisher",
     "collapse": "Collapse",
     "expand": "Expand",
     "noPermission": "The current user role does not have the required permissions to perform this action.",
@@ -133,6 +136,7 @@
     "closeMessage": "Close message",
     "reject": "Reject",
     "activate": "Activate",
+    "deactivate": "Deactivate",
     "asset": "Asset",
     "contributor": "Contributor",
     "deployment": "Deployment",
@@ -174,6 +178,12 @@
     "skip": "Skip",
     "load": "Load",
     "unknown": "Unknown",
+    "yes": "Yes",
+    "no": "No",
+    "true": "True",
+    "false": "False",
+    "validate": "Validate",
+    "review": "Review",
     "time": {
       "hour": "h",
       "day": "d"
@@ -256,9 +266,9 @@
         "bannerLabel": "AI AGENT MARKETPLACE",
         "titleLine1": "Discover enterprise-ready",
         "titleLine2Accent": "Agents,",
-        "titleLine2Rest": "Workflows and MCP's, all in one place",
+        "titleLine2Rest": "MCPs, Skills, Data Products and Plugins, all in one place.",
         "titleLine2": "Agents, Solutions, MCP's and more",
-        "subtitle": "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture",
+        "subtitle": "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCPs, skills, data products and plugins across Accenture",
         "exploreFullCatalog": "Explore Full Catalog"
       },
       "assetTypes": {
@@ -323,41 +333,13 @@
         }
       },
       "register": {
-        "title": "Want to register Agents & MCPs",
+        "title": "Want to register Agents, MCPs, Skills, Data Products and Plugins",
         "subtitle": "The Marketplace enables onboarding of agents through multiple registration models while ensuring alignment with industry standards for agent orchestration",
-        "buttonTitle": "Register an agent",
-        "buttonBody": "Add custom knowledge, workflows, and skills to the marketplace"
-      },
-      "about": {
-        "title": "About Marketplace",
-        "body": "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes."
+        "buttonTitle": "Register an asset",
+        "buttonBody": "Add agents, MCPs, skills, data products and plugins"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. All rights reserved.",
-        "columns": {
-          "customers": "For customers",
-          "partners": "For partners",
-          "business": "Business",
-          "company": "Company"
-        },
-        "links": {
-          "aiAgentCatalog": "AI Agent Catalog",
-          "enterpriseSolutions": "Enterprise Solutions",
-          "pricingPlans": "Pricing Plans",
-          "supportCenter": "Support Center",
-          "partnerProgram": "Partner Program",
-          "apiDocumentation": "API Documentation",
-          "integrationHub": "Integration Hub",
-          "developerPortal": "Developer Portal",
-          "caseStudies": "Case Studies",
-          "industryInsights": "Industry Insights",
-          "responsibleAi": "Responsible AI",
-          "securityCompliance": "Security & Compliance",
-          "aboutAccenture": "About Accenture",
-          "careers": "Careers",
-          "newsroom": "Newsroom",
-          "contactUs": "Contact Us"
-        }
+        "copyright": "© 2026 Accenture. All rights reserved."
       }
     },
     "tabs": {
@@ -490,8 +472,10 @@
         "provideAssetDetails": "Provide asset details",
         "selectContributionMode": "Select contribution mode",
         "provideAgentDetails": "Provide agent details & ROI metrics",
+        "provideDataProductDetails": "Provide Data Product details",
         "reviewValidationResults": "Review validation results",
-        "provideMcpDetails": "Provide MCP details"
+        "provideMcpDetails": "Provide MCP details",
+        "provideSkillDetails": "Provide skill details"
       },
       "bulkUpload": {
         "title": "Bulk Upload",
@@ -530,13 +514,155 @@
         "title": {
           "packagedagent": "Packaged Agent",
           "deployed": "Deployed Agent",
-          "sourcecode": "Upload Source Code"
+          "sourcecode": "Upload Source Code",
+          "sourcecodeSkill": "Upload Skill Source Code",
+          "dataproduct": "Upload Data Product"
         },
         "subtitle": "Provide the required information to register your agent"
+      },
+      "dataproduct": {
+        "step4": {
+          "subtitle": "Upload manifest and register your Data Product"
+        },
+        "basic": {
+          "name": "Name", "namePh": "e.g., Role Pathway Skills Analysis",
+          "version": "Version", "versionPh": "eg., 1.0.0",
+          "description": "Description", "descriptionPh": "Describe what your data product does...",
+          "dataProductType": "Data Product Type", "dataProductTypePh": "Select data product type",
+          "typeSource": "Source", "typeConsumption": "Consumption", "typeAggregate": "Aggregate",
+          "valueProposition": "Value Proposition", "valuePropositionPh": "Enter your value proposition",
+          "frequency": "Frequency", "frequencyPh": "e.g., Daily, Weekly, Monthly, Custom",
+          "customFrequency": "Custom Frequency", "customFrequencyPh": "Enter your Custom Frequency",
+          "publisher": "Publisher", "publisherPh": "Enter publisher",
+          "license": "License", "licensePh": "Enter your license",
+          "department": "Department", "departmentPh": "Enter your department",
+          "lastUpdated": "Last Updated", "lastUpdatedPh": "e.g., 2023-08-15",
+          "function": "Function", "functionPh": "Enter the function of the product",
+          "reinventionPartner": "ReInvention Partner", "reinventionPartnerPh": "Enter ReInvention partner",
+          "industry": "Industry", "industryPh": "e.g. Banking, Healthcare, Retail",
+          "dataType": "Data Type", "dataTypePh": "e.g., Third Party, Client, Accenture"
+        },
+        "schema": {
+          "dataElements": "Data Elements",
+          "businessTerm": "Business Term", "businessTermPh": "e.g., Customer ID",
+          "criticalDataElement": "Critical Data Element",
+          "systemOfRecord": "System Of Record", "systemOfRecordPh": "e.g., SAP, Salesforce",
+          "derived": "Derived",
+          "defaultValue": "Default Value", "defaultValuePh": "e.g., N/A",
+          "validValues": "Valid Values", "validValuesPh": "e.g., Active, Inactive",
+          "description": "Description", "descriptionPh": "Describe this data element...",
+          "dataQualityRules": "Data Quality Rules", "addRule": "Add Rule",
+          "elementName": "Element Name", "elementNamePh": "e.g., Customer Age",
+          "ruleDescription": "Description", "ruleDescriptionPh": "Describe the quality rule...",
+          "attributeType": "Attribute Type", "attributeTypePh": "e.g., String, Integer",
+          "pii": "PII",
+          "sourceSystem": "Source System", "sourceSystemPh": "e.g., SAP, Oracle",
+          "dimension": "Dimension", "dimensionPh": "e.g., Completeness, Accuracy, Timeliness, Uniqueness, Validity, Consistency",
+          "rule": "Rule", "rulePh": "Define the quality rule...",
+          "metrics": "Metrics",
+          "metricsName": "Name", "metricsNamePh": "e.g., Customer Retention Rate",
+          "metricsCategory": "Category", "metricsCategoryPh": "e.g., Business KPI",
+          "metricsDescription": "Description", "metricsDescriptionPh": "Describe this metric...",
+          "metricsGranularity": "Granularity", "metricsGranularityPh": "e.g., Daily, Monthly",
+          "metricsDerivedFrom": "Derived From", "metricsDerivedFromPh": "e.g., Orders and Revenue Tables",
+          "metricsComputationLogic": "Computation Logic", "metricsComputationLogicPh": "e.g., retained_customers / total_customers",
+          "ruleLabel": "Rule"
+        },
+        "lineage": {
+          "title": "Lineage",
+          "sourceSystem": "Source System", "sourceSystemPh": "e.g., SAP",
+          "sourceSchema": "Source Schema", "sourceSchemaPh": "e.g., dbo",
+          "sourceTable": "Source Table", "sourceTablePh": "e.g., customer_master",
+          "sourceField": "Source Field", "sourceFieldPh": "e.g., customer_id",
+          "sourceFunctionalName": "Source Functional Name", "sourceFunctionalNamePh": "e.g., Customer Identifier",
+          "sourceMetricName": "Source Metric Name", "sourceMetricNamePh": "e.g., Total Revenue",
+          "sourceDataType": "Source Data Type", "sourceDataTypePh": "e.g., VARCHAR",
+          "sourcePrecision": "Source Precision", "sourcePrecisionPh": "e.g., 10",
+          "sourceIsKey": "Source Is Key", "sourceNotNull": "Source Not Null",
+          "transformationLogic": "Transformation Logic", "transformationLogicPh": "e.g., CASE WHEN status = 'A' THEN 'Active'",
+          "errorHandling": "Error Handling", "errorHandlingPh": "e.g., Route to error table",
+          "joinKey": "Join Key", "joinKeyPh": "e.g., customer_id",
+          "transformationComments": "Transformation Comments", "transformationCommentsPh": "Add transformation notes",
+          "targetSchema": "Target Schema", "targetSchemaPh": "e.g., curated",
+          "targetTable": "Target Table", "targetTablePh": "e.g., dim_customer",
+          "targetBusinessFieldName": "Target Business Field Name", "targetBusinessFieldNamePh": "e.g., Customer Name",
+          "targetTechnicalFieldName": "Target Technical Field Name", "targetTechnicalFieldNamePh": "e.g., cust_nm",
+          "targetDescription": "Target Description", "targetDescriptionPh": "Describe target field",
+          "targetTechnicalAlias": "Target Technical Alias", "targetTechnicalAliasPh": "e.g., c_nm",
+          "targetFormat": "Target Format", "targetFormatPh": "e.g., YYYY-MM-DD",
+          "targetLength": "Target Length", "targetLengthPh": "e.g., 255",
+          "targetDataType": "Target Data Type", "targetDataTypePh": "e.g., DECIMAL",
+          "targetPrecision": "Target Precision", "targetPrecisionPh": "e.g., 10",
+          "targetIsKey": "Target Is Key", "targetNotNull": "Target Not Null",
+          "pii": "PII",
+          "piiHandling": "PII Handling", "piiHandlingPh": "e.g., Masked in downstream systems",
+          "securityComments": "Security Comments", "securityCommentsPh": "Add security notes",
+          "errTargetFormatInvalid": "Target Format must be in YYYY-MM-DD format.",
+          "errTargetLengthInvalid": "Target Length must be numeric or decimal.",
+          "errSourcePrecisionInvalid": "Source Precision must be numeric or decimal.",
+          "errTargetPrecisionInvalid": "Target Precision must be numeric or decimal."
+        },
+        "usecase": {
+          "businessUseCases": "Business Use Cases",
+          "captureSubtitle": "Capture the real business scenarios where this data product will be used.",
+          "addUseCase": "Add Use Case",
+          "addClearTitle": "Add a clear title and describe the business value.",
+          "title": "Title", "titlePh": "e.g., Customer churn analysis",
+          "description": "Description", "descriptionPh": "Explain how this data product will be used, who benefits from it, and what business decision it supports...",
+          "errTitleRequired": "Title is required.",
+          "errDescriptionRequired": "Description is required.",
+          "useCaseLabel": "Use Case",
+          "scenarioLabel": "Scenario"
+        },
+        "audience": {
+          "targetAudience": "Target Audience",
+          "internal": "Internal",
+          "internalDesc": "For employees, internal teams, and enterprise workflows",
+          "consumerFacing": "Consumer-Facing",
+          "consumerFacingDesc": "For external users, partners, and public-facing experiences",
+          "errConsumersRequired": "Target Audience must be selected.",
+          "errToastTitle": "Audience Info has validation errors",
+          "errReviewMessage": "Please review field-level messages and try again."
+        },
+        "governance": {
+          "ownerEnterpriseId": "DataProduct Owner Enterprise ID", "ownerEnterpriseIdPh": "Enter data product owner enterprise ID",
+          "dataOwnerEnterpriseId": "Data Owner Enterprise ID", "dataOwnerEnterpriseIdPh": "Enter data owner enterprise ID",
+          "dataStewardEnterpriseId": "Data Steward Enterprise ID", "dataStewardEnterpriseIdPh": "Enter data steward enterprise ID",
+          "status": "Status", "statusPh": "Enter status",
+          "credentialed": "Credentialed",
+          "sensitiveDataTypes": "Sensitive Data Types", "sensitiveDataTypesPh": "e.g. PII/NA",
+          "errOwnershipRequired": "At least one ownership ID is required (Data Product Owner, Data Owner, or Data Steward).",
+          "errCredentialedRequired": "Credentialed is required (Yes or No).",
+          "errCredentialedPII": "Credentialed must be \"Yes\" when sensitive data types include PII.",
+          "errSensitiveRequired": "At least one sensitive data type is required.",
+          "errToastTitle": "Governance Info has validation errors",
+          "errReviewMessage": "Please review field-level messages and try again."
+        },
+        "validation": {
+          "completedDesc": "Data Product manifest validation completed successfully.",
+          "outcome": "Outcome",
+          "summary": "Summary",
+          "riskLevel": "Risk Level",
+          "findings": "Findings",
+          "severityLevel": "Severity Level",
+          "manifestField": "Manifest Field",
+          "message": "Message",
+          "suggestedFix": "Suggested Fix",
+          "notAvailable": "Not available",
+          "na": "NA",
+          "noFindings": "No findings available.",
+          "submitFailedTitle": "Data Product Submission Failed",
+          "submitSuccessTitle": "Data Product Added"
+        }
       },
       "formTabs": {
         "technical": "Technical",
         "basic": "Basic Info",
+        "schema": "Schema",
+        "lineage": "Lineage",
+        "usecase": "Use Case",
+        "governance": "Governance",
+        "additionalInfo": "Additional Info",
         "roi": "ROI & Value",
         "validation": "Audience",
         "catalogPolicy": "Catalog Policy",
@@ -683,6 +809,10 @@
         "capabilitiesDeployed": "Capabilities *",
         "mcpAuthType": "MCP authentication",
         "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "Communication Protocol",
+        "communicationProtocolPlaceholder": "Select communication protocol",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP",
         "capabilities": "Capabilities",
         "capabilityPlaceholder": "Type capability",
         "errors": {
@@ -810,6 +940,94 @@
             "label": "Related Assets",
             "description": "Links to related agents, MCPs, or tools"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "Media",
+            "coverImages": "Cover Images",
+            "demoVideo": "Demo Video",
+            "galleryImages": "Gallery Images"
+          },
+          "documentation": {
+            "title": "Documentation",
+            "wiki": "Wiki",
+            "userGuide": "User Guide",
+            "apiDocumentation": "API Documentation"
+          },
+          "metrics": {
+            "title": "Metrics And Analytics",
+            "roiMetrics": "ROI Metrics",
+            "usageMetrics": "Usage Metrics",
+            "slaDefinitions": "SLA Definitions",
+            "costModel": "Cost Model"
+          },
+          "metadata": {
+            "title": "Meta Data",
+            "ownerContact": "Owner Contact",
+            "supportChannel": "Support Channel",
+            "tagsAndKeywords": "Tags And Keywords",
+            "addTag": "Add tag or keyword"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "Health",
+          "readiness": "Readiness",
+          "liveness": "Liveness",
+          "path": "Path",
+          "method": "Method",
+          "initialDelaySeconds": "Initial Delay Seconds",
+          "timeoutSeconds": "Timeout Seconds",
+          "expectedStatusCode": "Expected Status Code",
+          "periodSeconds": "Period Seconds",
+          "failureThreshold": "Failure Threshold"
+        },
+        "observability": {
+          "title": "Observability",
+          "logging": "Logging",
+          "level": "Level",
+          "framework": "Framework",
+          "metrics": "Metrics",
+          "tracing": "Tracing"
+        },
+        "monitoring": {
+          "title": "Monitoring",
+          "metricsEndpoint": "Metrics Endpoint",
+          "logsEndpoint": "Logs Endpoint",
+          "tracingEnabled": "Tracing Enabled",
+          "alerting": "Alerting",
+          "alertingSubtitle": "Alerting is enabled — configure alert thresholds below",
+          "errorRate": "Error Rate",
+          "responseTime": "Response Time",
+          "availability": "Availability"
+        },
+        "permissions": {
+          "title": "Permissions",
+          "network": "Network",
+          "defaultDenyNetwork": "Default Deny Network",
+          "dataRetentionDays": "Data Retention Days",
+          "dataEncryptionInTransit": "Data Encryption In Transit",
+          "dataEncryptionAtRest": "Data Encryption At Rest",
+          "allowNetwork": "Allow Network",
+          "dataClassification": "Data Classification",
+          "logRedaction": "Log Redaction"
+        },
+        "rateLimit": {
+          "title": "Rate Limit",
+          "requestsPerMinute": "Requests Per Minute",
+          "requestsPerHour": "Requests Per Hour",
+          "requestsPerDay": "Requests Per Day",
+          "burstLimit": "Burst Limit",
+          "throttleOnExceed": "Throttle On Exceed"
+        },
+        "errorHandling": {
+          "title": "Error Handling",
+          "retryableStatusCodes": "Retryable Status Codes",
+          "nonRetryableStatusCodes": "Non-Retryable Status Codes",
+          "errorMapping": "Error Mapping",
+          "remove": "Remove",
+          "addRow": "Add Row"
         }
       },
       "roi": {
@@ -833,17 +1051,25 @@
         "monthlyManualCost": "Monthly Manual Cost ($) *",
         "monthlyManualCostPlaceholder": "e.g., 28800",
         "deployed": {
-          "pricePerRun": "Price Per Run *",
+          "pricingModel": "Pricing Model",
+          "basePrice": "Base Price",
+          "basePricePh": "e.g., $0",
+          "pricingOptions": {
+            "usage": "Usage",
+            "subscription": "Subscription",
+            "free": "Free"
+          },
+          "pricePerRun": "Price Per Run",
           "pricePerRunPh": "e.g., $0.15",
-          "timeSavedPerRun": "Time Saved Per Run *",
+          "timeSavedPerRun": "Time Saved Per Run",
           "timeSavedPerRunPh": "e.g., 12 minutes",
-          "estimatedRunsPerMonth": "Estimated Runs Per Month *",
+          "estimatedRunsPerMonth": "Estimated Runs Per Month",
           "estimatedRunsPerMonthPh": "e.g., 15000",
-          "estimatedMonthlyPrice": "Estimated Monthly Price *",
+          "estimatedMonthlyPrice": "Estimated Monthly Price",
           "estimatedMonthlyPricePh": "e.g., $2250",
-          "monthlyManualCost": "Monthly Manual Cost *",
+          "monthlyManualCost": "Monthly Manual Cost",
           "monthlyManualCostPh": "e.g., $75000",
-          "monthlyManualHours": "Monthly Manual Hours *",
+          "monthlyManualHours": "Monthly Manual Hours",
           "monthlyManualHoursPh": "e.g., 3000 hours"
         },
         "preview": {
@@ -896,7 +1122,10 @@
       "source": {
         "repoUrl": "Repository URL",
         "noRepoUrl": "No repository URL",
-        "branch": "Branch"
+        "branch": "Branch",
+        "validationGuideLink": "Validation Guide",
+        "validationGuideTitle": "Validation Guide",
+        "validationGuideSubtitle": "Skill validation requirements and checks"
       },
       "deployedValidationSummary": {
         "title": "Review before submit"
@@ -904,6 +1133,7 @@
       "save": {
         "failedTitle": "Save failed",
         "failedDesc": "Unable to save contribution.",
+        "duplicateDesc": "A contribution with the same name or path already exists.",
         "deployedSuccessTitle": "Contribution saved",
         "deployedSuccessDesc": "Deployed agent contribution has been saved.",
         "successTitle": "Contribution saved",
@@ -938,6 +1168,8 @@
         "autoFixable": "Auto-fixable",
         "suggestedFix": "Suggested Fix",
         "fieldSuffixValidation": " Validation",
+        "skillValidationName": "Skill Validation",
+        "violationsTitle": "Violations",
         "status": {
           "not_started": "Not Started",
           "in_progress": "In Progress",
@@ -1158,11 +1390,20 @@
         "placeholder": "Choose a runtime",
         "emptyRuntimeList": "No runtimes were returned. Try again later or contact support.",
         "options": {
+          "externalAgent": "External Agent",
           "default": "Default",
           "kubernetes": "Kubernetes",
           "amazonBedrock": "Amazon Bedrock",
           "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "vertexAiAgentBuilder": "Vertex AI Agent Builder",
+          "bedrockEnvironment": "Bedrock Environment",
+          "demonstrationRuntime": "Demonstration Runtime",
+          "googleVertexAi": "Google Vertex AI",
+          "azureOpenAiRuntime": "Azure OpenAI Runtime",
+          "customRuntime": "Custom Runtime",
+          "internalAgent": "Internal Agent",
+          "demo2ExecutionEnvironment": "Demo2 Execution Environment",
+          "demo3ExecutionEnvironment": "Demo3 Execution Environment"
         },
         "loadSuccessTitle": "Compliance checks loaded",
         "loadSuccessDesc": "Compliance data is ready for this department.",
@@ -1308,7 +1549,9 @@
             "descriptionMin": "Description must be at least 300 characters.",
             "domainRequired": "Select at least one domain.",
             "departmentRequired": "Department is required.",
-            "capabilitiesRequired": "Add at least one capability."
+            "capabilitiesRequired": "Add at least one capability.",
+            "capabilityMaxLength": "Each capability must be 50 characters or less.",
+            "capabilityDuplicate": "Capability already added."
           }
         },
         "connectionDetails": {
@@ -1341,6 +1584,7 @@
           "settings": {
             "connectionTimeout": "Connection Timeout",
             "requestTimeout": "Request Timeout",
+            "sseReadTimeout": "SSE Read Timeout",
             "retryAttempts": "Retry Attempts",
             "retryDelay": "Retry Delay",
             "cacheEnabled": "Cache Enabled",
@@ -1368,6 +1612,82 @@
           "failedDesc": "Connection validation failed.",
           "successTitle": "Connection validated",
           "successDesc": "MCP connection validation succeeded."
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "Contribute Skill",
+        "bannerSubtitle": "Choose how you want to contribute your skill",
+        "packaged": {
+          "title": "Packaged Skill",
+          "description": "Upload packaged Skill artifact for registration"
+        },
+        "deployed": {
+          "title": "Deployed Skill",
+          "description": "Register an existing deployed Skill with endpoint validation"
+        },
+        "sourcecode": {
+          "title": "Source Code",
+          "description": "Upload Skill source code for platform-managed build and deployment"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "Register Deployed Skill",
+            "sourcecode": "Upload Skill Source Code"
+          },
+          "subtitle": {
+            "default": "Provide the required information to register your skill",
+            "deployed": "Provide the required information to register your deployed Skill"
+          }
+        },
+        "basic": {
+          "name": "Skill Name",
+          "namePlaceholder": "e.g., Incident Summarization Skill",
+          "descriptionPlaceholder": "Describe what your skill does...",
+          "version": "Version",
+          "executable": "Executable",
+          "errors": {
+            "nameRequired": "Skill Name is required.",
+            "versionRequired": "Version is required.",
+            "versionFormat": "Version must be in format 1.0.0.",
+            "capabilitiesRequired": "Add at least one capability.",
+            "capabilityMaxLength": "Each capability must be 50 characters or less.",
+            "capabilityDuplicate": "Capability already added."
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "Base URL",
+          "requestProtocol": "Request Protocol",
+          "healthEndpoint": "Health Endpoint",
+          "healthMethod": "Health Method",
+          "discoveryEndpoint": "Discovery Endpoint",
+          "discoveryMethod": "Discovery Method",
+          "invokeEndpoint": "Invoke Endpoint",
+          "invokeMethod": "Invoke Method",
+          "inputSchema": "Input Schema",
+          "outputSchema": "Output Schema",
+          "errors": {
+            "baseUrlRequired": "Base URL is required.",
+            "healthEndpointRequired": "Health Endpoint is required.",
+            "healthMethodRequired": "Health Method is required.",
+            "discoveryEndpointRequired": "Discovery Endpoint is required.",
+            "discoveryMethodRequired": "Discovery Method is required.",
+            "invokeEndpointRequired": "Invoke Endpoint is required.",
+            "invokeMethodRequired": "Invoke Method is required."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "Validate Skill connectivity and discover available endpoints."
+        },
+        "validate": {
+          "successTitle": "Validation passed",
+          "successDesc": "Skill validation completed successfully.",
+          "failedTitle": "Validation failed",
+          "failedDesc": "Skill validation failed."
+        },
+        "review": {
+          "missingSkillId": "Skill id is missing. Save contribution before submitting review."
         }
       }
     },
@@ -1458,6 +1778,7 @@
       "title": "Review Dashboard",
       "subtitle": "Review and activate contributed assets",
       "summary": {
+        "total": "Total Reviews",
         "pending": "Pending",
         "approved": "Approved",
         "needsChanges": "Needs Changes",
@@ -1512,6 +1833,10 @@
         "passed": "Passed",
         "warning": "Warning",
         "failed": "Failed"
+      },
+      "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "Successful",
+        "deployedAgentFullSuccessDesc": "Success"
       },
       "fixBadge": "Fix",
       "fixPrefix": "Fix:",
@@ -1632,6 +1957,24 @@
       "enterpriseTier": "Enterprise Tier",
       "costBreakdown": "Cost Breakdown",
       "noCostBreakdownAvailable": "No cost breakdown available",
+      "costBreakdownItems": {
+        "compute": "Compute",
+        "Compute": "Compute",
+        "apiCalls": "API Calls",
+        "Api Calls": "API Calls",
+        "storage": "Storage",
+        "Storage": "Storage",
+        "support": "Support",
+        "Support": "Support",
+        "infrastructure": "Infrastructure",
+        "licensing": "Licensing",
+        "maintenance": "Maintenance",
+        "training": "Training",
+        "integration": "Integration",
+        "data": "Data",
+        "network": "Network",
+        "security": "Security"
+      },
       "noPricingAvailable": "No pricing available",
       "noPricingProvided": "Pricing information has not been provided for this agent.",
       "noRoiDataAvailable": "No ROI data available",
@@ -1642,6 +1985,8 @@
       "allReleasesFor": "All releases for {{name}}",
       "noVersionHistoryAvailable": "No version history available",
       "noVersionInfoProvided": "Version information has not been provided for this agent.",
+      "comingSoon": "Coming Soon",
+      "versionsComingSoon": "Version history will be available soon.",
       "noComplianceDataAvailable": "No compliance data available",
       "noComplianceProvided": "Compliance information has not been provided for this agent.",
       "sections": {
@@ -1657,11 +2002,17 @@
       },
       "exec": {
         "initialize": "Initialize",
+        "initializeDesc": "Load {{name}} configuration",
         "authenticate": "Authenticate",
+        "authenticateDesc": "Validate credentials & permissions",
         "connect": "Connect",
+        "connectDesc": "Connect to {{integration}}",
         "process": "Process",
+        "processDesc": "Execute primary analysis pipeline",
         "validate": "Validate",
-        "output": "Output"
+        "validateDesc": "Run compliance & quality checks",
+        "output": "Output",
+        "outputDesc": "Generate results & notifications"
       },
       "techDocs": {
         "apiReference": "API Reference",
@@ -1687,6 +2038,9 @@
         "impactSummary": "ROI Impact Summary",
         "noSummaryAvailable": "No summary available."
       },
+      "versionChanges": {
+        "improvedFaultDetection": "Improved fault detection accuracy by 12%"
+      },
       "versionStatus": {
         "current": "Current",
         "stable": "Stable",
@@ -1699,6 +2053,11 @@
       }
     },
     "chat": {
+      "online": "Online",
+      "sessions": "Sessions",
+      "untitledChat": "Untitled Chat",
+      "newSession": "New session",
+      "sessionLimitReached": "Session limit reached ({{max}} max). Delete a session to start a new one.",
       "suggestedQuestions": "Suggested questions",
       "typeAnswerOrClickOption": "Type your answer or click an option...",
       "askAnything": "Ask {{name}} anything..."

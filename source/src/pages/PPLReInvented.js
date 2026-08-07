@@ -5,7 +5,6 @@ import {
   Activity,
   ArrowRight,
   BarChart3,
-  Bell,
   Building2,
   Bot,
   CheckCircle2,
@@ -36,7 +35,6 @@ import {
   Shield,
   ShieldCheck,
   Sparkles,
-  Star,
   Sun,
   Settings2,
   Users,
@@ -65,11 +63,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPrevious } from "@/components/ui/pagination";
 import { useLazyQuery, useMutation, useQuery } from "@apollo/client/react";
-import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery, fetchAgentRunCountsQuery } from "@/helpers/GraphQL/Queries";
+import { fetchAgentQuery, fetchAssetTypesQuery, fetchCatalogDataQuery, fetchFavoriteAgentsQuery, fetchMCPsQuery, fetchSkillsQuery, fetchDataProductsQuery, searchCatalogQuery, fetchAgentRunCountsQuery, fetchPluginsQuery} from "@/helpers/GraphQL/Queries";
 import { addFavoriteAssetMutation, removeFavoriteAssetMutation,CLONE_AND_DOWNLOAD_REPO, incrementAgentRunCountMutation } from "@/helpers/GraphQL/Mutations";
-import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails } from "@/store/actions/common.action";
+import { setAllAssetsDetails, setAllDataProductDetails, setAllMcpDetails, setCurrentLanguage, setSelectedFavorite, setAllSkillDetails, setAllPluginsDetails } from "@/store/actions/common.action";
 import { useTranslation } from "react-i18next";
-import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData } from "@/components/ppl/PPLReInventedUtils";
+import { buildPrioritizedSearchIds, normalizeAgentsData, normalizeMcpsData, normalizeSkillsData, normalizeDataProductsData, normalizePluginsData,  savePluginZipToUserLocation} from "@/components/ppl/PPLReInventedUtils";
 import { normalizeLanguage } from "@/i18n";
 import { runAgentFlow } from "@/helpers/runAgentFlow";
 import { canIncrementAgentRunCount } from "@/helpers/agentRunCountThrottle";
@@ -97,6 +95,7 @@ const ASSET_TYPE_TAB_MAP = {
   2: { id: "mcps", defaultLabel: "MCPs" },
   3: { id: "data_products", defaultLabel: "Data Products" },
   4: { id: "skills", defaultLabel: "Skills" },
+  6: { id: "plugins", defaultLabel: "Plugin" },
 };
 
 const whyMarketplaceCards = [
@@ -134,49 +133,6 @@ const whyMarketplaceCards = [
       { key: "ppl.reinventedLanding.why.cards.control.bullets.standards", defaultText: "Enforce standards and compliance" },
       { key: "ppl.reinventedLanding.why.cards.control.bullets.visibility", defaultText: "Gain visibility across deployments" },
       { key: "ppl.reinventedLanding.why.cards.control.bullets.ops", defaultText: "Simplify operations and oversight" },
-    ],
-  },
-];
-
-const footerColumns = [
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.customers",
-    defaultTitle: "For customers",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.aiAgentCatalog", defaultText: "AI Agent Catalog" },
-      { key: "ppl.reinventedLanding.footer.links.enterpriseSolutions", defaultText: "Enterprise Solutions" },
-      { key: "ppl.reinventedLanding.footer.links.pricingPlans", defaultText: "Pricing Plans" },
-      { key: "ppl.reinventedLanding.footer.links.supportCenter", defaultText: "Support Center" },
-    ],
-  },
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.partners",
-    defaultTitle: "For partners",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.partnerProgram", defaultText: "Partner Program" },
-      { key: "ppl.reinventedLanding.footer.links.apiDocumentation", defaultText: "API Documentation" },
-      { key: "ppl.reinventedLanding.footer.links.integrationHub", defaultText: "Integration Hub" },
-      { key: "ppl.reinventedLanding.footer.links.developerPortal", defaultText: "Developer Portal" },
-    ],
-  },
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.business",
-    defaultTitle: "Business",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.caseStudies", defaultText: "Case Studies" },
-      { key: "ppl.reinventedLanding.footer.links.industryInsights", defaultText: "Industry Insights" },
-      { key: "ppl.reinventedLanding.footer.links.responsibleAi", defaultText: "Responsible AI" },
-      { key: "ppl.reinventedLanding.footer.links.securityCompliance", defaultText: "Security & Compliance" },
-    ],
-  },
-  {
-    titleKey: "ppl.reinventedLanding.footer.columns.company",
-    defaultTitle: "Company",
-    links: [
-      { key: "ppl.reinventedLanding.footer.links.aboutAccenture", defaultText: "About Accenture" },
-      { key: "ppl.reinventedLanding.footer.links.careers", defaultText: "Careers" },
-      { key: "ppl.reinventedLanding.footer.links.newsroom", defaultText: "Newsroom" },
-      { key: "ppl.reinventedLanding.footer.links.contactUs", defaultText: "Contact Us" },
     ],
   },
 ];
@@ -231,19 +187,6 @@ function normalizeCatalogSections(raw) {
         : [],
     }))
     .filter((section) => section.catalogData.length > 0);
-}
-
-function readUsage(rawUsage) {
-  if (!rawUsage) return {};
-  if (typeof rawUsage === "object") return rawUsage;
-  if (typeof rawUsage === "string") {
-    try {
-      return JSON.parse(rawUsage);
-    } catch {
-      return {};
-    }
-  }
-  return {};
 }
 
 function getAssetLabels(asset) {
@@ -419,11 +362,8 @@ function BrandMark({ sidebarOffset = 60, light, sidebarCollapsed }) {
 function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite = false, onToggleFavorite, onPrimary, onDetails, onDownload, runCount: runCountOverride }) {
   const { t: tr } = useTranslation();
   const [hovered, setHovered] = useState(false);
-  const usage = readUsage(asset?.usage);
   const title = asset?.name || asset?.title || asset?.serverName || asset?.mcpName || asset?.skillName || asset?.displayName || tr("ppl.reinventedLanding.tiles.untitled", { defaultValue: "Untitled" });
   const description = asset?.description || asset?.summary || asset?.skillDescription || asset?.shortDescription || tr("common.noDescriptionProvided", { defaultValue: "No description provided." });
-  const ratingValue = typeof usage?.rating === "string" ? Number(usage?.rating.split("/")[0] || 4.8) : 4.8;
-  const rating = Number.isFinite(ratingValue) ? ratingValue.toFixed(1) : "4.8";
   const labels = getAssetLabels(asset);
   const catalogLabel = labels.join(", ") || (type === "agents"
     ? tr("common.agent", { defaultValue: "Agent" })
@@ -445,6 +385,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     : "";
   const runCount = runCountOverride != null ? String(runCountOverride) : "0";
   const hasPrimaryAction = type === "agents";
+  const isRunDisabled = hasPrimaryAction && asset?.run_status === false;
   const normalizedSkillType = String(asset?.type || "")
     .trim()
     .toLowerCase()
@@ -452,7 +393,7 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
 
   const skillRepoUrl = asset?.repo_url || asset?.repoUrl;
 
-  const canDownloadSkill = type === "skills" && normalizedSkillType === "source_code" && Boolean(skillRepoUrl);
+  const canDownloadSkill = (type === "skills" && normalizedSkillType === "source_code" || type === "plugins") && Boolean(skillRepoUrl);
   const highlighted = emphasized || hovered;
   const shellClass = light
     ? highlighted
@@ -486,9 +427,6 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
     : light
       ? "text-[hsl(220_12%_69%)]"
       : "text-[hsl(174_12%_60%)]";
-  const ratingBadgeClass = light
-    ? "bg-[hsl(34_85%_94%)] text-[#5a4932]"
-    : "bg-[hsl(39_42%_20%)] text-[hsl(39_82%_82%)]";
   const metaClass = light ? "text-[#98a2b3]" : "text-[hsl(174_12%_60%)]";
   const metaDividerClass = light ? "text-[hsl(216_12%_84%)]" : "text-[hsl(183_30%_20%)]";
   const primaryButtonClass = light
@@ -556,10 +494,6 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             >
               <Heart className={`h-[18px] w-[18px] ${favoriteIconClass}`} />
             </button>
-            <div className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${ratingBadgeClass}`}>
-              <Star className="h-3 w-3 fill-[#d8a63c] text-[#d8a63c]" />
-              <span className="text-[12px]">{rating}</span>
-            </div>
           </div>
         </div>
 
@@ -577,11 +511,21 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
           </p>
         </div>
 
-        {type !== "data_products" && (
+        {type !== "data_products" && type !== "mcps" && (
           <div className={`relative mb-3 flex items-center gap-1.5 text-[11px] ${metaClass}`}>
+            { type === "plugins" ?(
+              <Download className="h-3.5 w-3.5" />
+            ) : (
             <Activity className="h-3.5 w-3.5" />
-            <span className="font-medium">{runCount}</span>
+            )}
+            <span className="font-medium" title="These runs are from the Marketplace.">{runCount}</span>
             <span className={metaDividerClass}>•</span>
+            <span className="truncate">{integrationsLabel}</span>
+          </div>
+        )}
+
+        {type === "mcps" && integrationsLabel && (
+          <div className={`relative mb-3 text-[11px] ${metaClass}`}>
             <span className="truncate">{integrationsLabel}</span>
           </div>
         )}
@@ -603,7 +547,11 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
             );
           })}
           {badges.length > 2 && (
-            <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-medium ${hasBrandColors ? "" : chipClass}`} style={chipStyle}>
+            <span
+              title={badges.slice(2).join(", ")}
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-medium ${hasBrandColors ? "" : chipClass}`}
+              style={chipStyle}
+            >
               +{badges.length - 2}
             </span>
           )}
@@ -611,17 +559,23 @@ function AssetPreviewCard({ asset, type, light, emphasized = false, isFavorite =
 
 
         <div className={`relative mt-auto flex flex-nowrap items-center justify-center gap-3 border-t pt-4 ${light ? "border-[#d9e3e8]" : "border-[hsl(183_26%_18%)]"}`}>
-          {hasPrimaryAction ? (
-            <button
-              type="button"
-              onClick={onPrimary}
-              className={primaryButtonClass}
-              style={primaryButtonStyle}
+          {hasPrimaryAction && type !== "plugins" ? (
+            <span
+              className="inline-flex"
+              title={isRunDisabled ? tr("common.agentUnavailable", { defaultValue: "This agent is currently unavailable." }) : undefined}
             >
-              {tr("common.runAgent", { defaultValue: "Run Agent" })}
-            </button>
+              <button
+                type="button"
+                onClick={isRunDisabled ? undefined : onPrimary}
+                disabled={isRunDisabled}
+                className={`${primaryButtonClass} disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-[#53c0c8]`}
+                style={primaryButtonStyle}
+              >
+                {tr("common.runAgent", { defaultValue: "Run Agent" })}
+              </button>
+            </span>
           ) : null}
-          {type === "skills" ? (
+          {type === "skills" || type === "plugins" ? (
             <span
               className="inline-flex"
               title={
@@ -690,15 +644,18 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const LANDING_MCP_PAGE_SIZE = 9;
   const LANDING_SKILL_PAGE_SIZE = 9;
   const LANDING_DATA_PRODUCT_PAGE_SIZE = 9;
+  const LANDING_PLUGIN_PAGE_SIZE = 9;
   const [agentPage, setAgentPage] = useState(1);
   const [landingPage, setLandingPage] = useState(1);
   const [landingMcpPage, setLandingMcpPage] = useState(1);
   const [landingSkillPage, setLandingSkillPage] = useState(1);
   const [landingDataProductPage, setLandingDataProductPage] = useState(1);
+  const [landingPluginPage, setLandingPluginPage] = useState(1);
   const [searchText, setSearchText] = useState("");
   const [searchData, setSearchData] = useState([]);
   const [searchTriggered, setSearchTriggered] = useState(false);
   const [featuredTab, setFeaturedTab] = useState("agents");
+  const [showPermissionPopup, setShowPermissionPopup] = useState(false);
   const [assetType, setAssetType] = useState("agents");
   const [assetTypeMenuOpen, setAssetTypeMenuOpen] = useState(false);
   const [catalogSectionId, setCatalogSectionId] = useState(null);
@@ -810,6 +767,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     assetIds: null,
   }), [selectedLanguage, LANDING_MCP_PAGE_SIZE]);
 
+  const fetchFirstPagePluginsVariables = useMemo(() => ({
+    lang: selectedLanguage,
+    page: 1,
+    limit: LANDING_PLUGIN_PAGE_SIZE,
+    catalogId: null,
+    catalogDataId: null,
+    assetIds: null,
+  }), [selectedLanguage, LANDING_PLUGIN_PAGE_SIZE]);
+
+
   // Full data load variables (page null, limit null for all data)
   const fetchAllAgentsVariables = useMemo(() => ({
     lang: selectedLanguage,
@@ -851,6 +818,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     audience: null,
   }), [selectedLanguage, searchTriggered, searchIds]);
 
+
+  const fetchAllPluginsVariables = useMemo(() => ({
+    lang: selectedLanguage,
+    page: null,
+    limit: null,
+    catalogId: null,
+    catalogDataId: null,
+    assetIds: null,
+  }), [selectedLanguage]);
+
   const { data: fetchAgentData, loading: fetchAgentLoading, refetch: refetchAllAgents } = useQuery(fetchAgentQuery, {
     variables: fetchAgentsVariables,
     skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter || hasActiveSearch,
@@ -878,6 +855,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   // Fetch asset types for dynamic tabs
   const { data: fetchAssetTypesData } = useQuery(fetchAssetTypesQuery, {
+    variables: { lang: selectedLanguage },
     skip: isConsumerPersona,
   });
 
@@ -896,7 +874,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       return {
         ...tabConfig,
         assetTypeId: type.assetTypeId,
-        assetTypeName: type.assetTypeName || tabConfig.defaultLabel,
+        assetTypeName: type.displayName || type.assetTypeName || tabConfig.defaultLabel,        
         status: type.isActive === true ? "Active" : "Upcoming",
       };
     }).filter(Boolean);
@@ -912,32 +890,12 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
         { id: "mcps", assetTypeName: "MCPs", status: "Active" },
         { id: "skills", assetTypeName: "Skills", status: "Upcoming" },
         { id: "data_products", assetTypeName: "Data Products", status: "Active" },
+        { id: "plugins", assetTypeName: "Plugin", status: "Active" },
       ];
     }
 
     return tabs;
   }, [fetchAssetTypesData]);
-
-  useEffect(() => {
-    if (!featuredTabs.length) return;
-
-    const firstAvailableTabId = featuredTabs.find((tab) => tab.status !== "Upcoming")?.id || featuredTabs[0]?.id;
-    const firstAvailableAssetTypeId = featuredTabs
-      .map((tab) => tab.id)
-      .find((tabId) => assetTypeOptions.some((option) => option.id === tabId));
-
-    if (!firstAvailableTabId) return;
-
-    const hasSelectedFeaturedTab = featuredTabs.some((tab) => tab.id === featuredTab);
-    if (!hasSelectedFeaturedTab) {
-      setFeaturedTab(firstAvailableTabId);
-    }
-
-    const hasSelectedAssetType = Boolean(firstAvailableAssetTypeId) && featuredTabs.some((tab) => tab.id === assetType);
-    if (!hasSelectedAssetType && firstAvailableAssetTypeId) {
-      setAssetType(firstAvailableAssetTypeId);
-    }
-  }, [assetType, featuredTab, featuredTabs]);
 
   const { data: fetchFavoriteAgentsData, refetch: refetchFavoriteAgents } = useQuery(fetchFavoriteAgentsQuery, {
     variables: { enterpriseId, lang: selectedLanguage },
@@ -955,6 +913,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     skip: isConsumerPersona || !selectedLanguage,
   });
 
+  const { data: fetchFirstPagePluginData } = useQuery(fetchPluginsQuery, {
+    variables: fetchFirstPagePluginsVariables,
+    skip: isConsumerPersona || !selectedLanguage,
+  });
+
   // Full data queries (page null, limit null) - loads all data in background
   const { data: fetchAllAgentData, loading: fetchAllAgentLoading } = useQuery(fetchAgentQuery, {
     variables: fetchAllAgentsVariables,
@@ -963,6 +926,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
   const { data: fetchAllMcpData, loading: fetchAllMcpLoading } = useQuery(fetchMCPsQuery, {
     variables: fetchAllMcpsVariables,
+    skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter,
+  });
+
+  const { data: fetchAllPluginData, loading: fetchAllPluginLoading } = useQuery(fetchPluginsQuery, {
+    variables: fetchAllPluginsVariables,
     skip: isConsumerPersona || !selectedLanguage || hasCatalogFilter,
   });
 
@@ -979,6 +947,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     () => normalizeMcpsData(fetchAllMcpData?.fetchMCPs?.data),
     [fetchAllMcpData],
   );
+  const allPluginsData = useMemo(
+    () => normalizePluginsData(fetchAllPluginData?.fetchPlugins?.data),
+    [fetchAllPluginData],
+  );
 
   // First page quick data (for fast initial display)
   const firstPageAgentsData = useMemo(
@@ -988,6 +960,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
   const firstPageMcpsData = useMemo(
     () => normalizeMcpsData(fetchFirstPageMcpData?.fetchMCPs?.data),
     [fetchFirstPageMcpData],
+  );
+  const firstPagePluginsData = useMemo(
+    () => normalizePluginsData(fetchFirstPagePluginData?.fetchPlugins?.data),
+    [fetchFirstPagePluginData],
   );
   const allSkillsData = useMemo(
     () => normalizeSkillsData(fetchSkillsData?.fetchSkills?.data),
@@ -1279,6 +1255,22 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     return nextDataProducts;
   }, [activeSearchQuery, allDataProductsData, effectiveLandingFilters, searchIds]);
 
+  const landingPluginResults = useMemo(() => {
+    let nextPlugins = Array.isArray(allPluginsData) ? allPluginsData : [];
+
+    if (effectiveLandingFilters.length > 0) {
+      nextPlugins = nextPlugins.filter((asset) => effectiveLandingFilters.some((filter) => matchesCatalogFilter(asset, filter)));
+    }
+
+    if (activeSearchQuery) {
+      if (searchIds.length === 0) return [];
+      const pluginMap = new Map(nextPlugins.map((asset) => [String(asset?.asset_id || "").trim(), asset]));
+      return searchIds.map((id) => pluginMap.get(String(id || "").trim())).filter(Boolean);
+    }
+
+    return nextPlugins;
+  }, [activeSearchQuery, allPluginsData, effectiveLandingFilters, searchIds]);
+
   const landingCombinedResults = useMemo(() => interleaveAssets(landingAgentResults, landingMcpResults), [landingAgentResults, landingMcpResults]);
 
   const landingPageSize = featuredTab === "mcps"
@@ -1287,11 +1279,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
       ? LANDING_SKILL_PAGE_SIZE
       : featuredTab === "data_products"
         ? LANDING_DATA_PRODUCT_PAGE_SIZE
-        : LANDING_AGENT_PAGE_SIZE;
+        : featuredTab === "plugins"
+          ? LANDING_PLUGIN_PAGE_SIZE
+          : LANDING_AGENT_PAGE_SIZE;
 
   // Get total count from API for pagination (use first page API totalCount when full data not loaded yet)
   const firstPageAgentTotalCount = fetchFirstPageAgentData?.fetchAgents?.totalCount ?? 0;
   const firstPageMcpTotalCount = fetchFirstPageMcpData?.fetchMCPs?.totalCount ?? 0;
+  const firstPagePluginTotalCount = fetchFirstPagePluginData?.fetchPlugins?.totalCount ?? 0;
 
   // Use API totalCount for pagination when showing first page data, otherwise use actual data length
   const landingTotalItems = useMemo(() => {
@@ -1318,12 +1313,19 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (featuredTab === "data_products") {
       return landingDataProductResults.length;
     }
+    if (featuredTab === "plugins") {
+      // If showing first page quick data, use API totalCount for correct pagination
+      if (hasNoFilters && hasNoSearch && fetchAllPluginLoading && firstPagePluginTotalCount > 0) {
+        return firstPagePluginTotalCount;
+      }
+      return landingPluginResults.length;
+    }
     return landingCombinedResults.length;
-  }, [featuredTab, effectiveLandingFilters, activeSearchQuery, fetchAllAgentLoading, fetchAllMcpLoading, firstPageAgentTotalCount, firstPageMcpTotalCount, landingAgentResults.length, landingMcpResults.length, landingDataProductResults.length, landingCombinedResults.length]);
+  }, [featuredTab, effectiveLandingFilters, activeSearchQuery, fetchAllAgentLoading, fetchAllMcpLoading, fetchAllPluginLoading, firstPageAgentTotalCount, firstPageMcpTotalCount, firstPagePluginTotalCount, landingAgentResults.length, landingMcpResults.length, landingDataProductResults.length, landingPluginResults.length, landingCombinedResults.length]);
 
   const landingTotalPages = Math.max(1, Math.ceil(Number(landingTotalItems || 0) / Number(landingPageSize || 1)));
   const landingCurrentPage = Math.min(
-    Math.max(Number((featuredTab === "mcps" ? landingMcpPage : featuredTab === "skills" ? landingSkillPage : featuredTab === "data_products" ? landingDataProductPage : landingPage) || 1), 1),
+    Math.max(Number((featuredTab === "mcps" ? landingMcpPage : featuredTab === "skills" ? landingSkillPage : featuredTab === "data_products" ? landingDataProductPage : featuredTab === "plugins" ? landingPluginPage : landingPage) || 1), 1),
     landingTotalPages,
   );
 
@@ -1341,8 +1343,11 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     if (featuredTab === "data_products") {
       return landingDataProductResults.slice(start, start + landingPageSize).map((asset) => ({ type: "data_products", asset }));
     }
+    if (featuredTab === "plugins") {
+      return landingPluginResults.slice(start, start + landingPageSize).map((asset) => ({ type: "plugins", asset }));
+    }
     return landingCombinedResults.slice(start, start + landingPageSize);
-  }, [featuredTab, landingAgentResults, landingCombinedResults, landingCurrentPage, landingDataProductResults, landingMcpResults, landingPageSize, landingSkillResults]);
+  }, [featuredTab, landingAgentResults, landingCombinedResults, landingCurrentPage, landingDataProductResults, landingPluginResults, landingMcpResults, landingPageSize, landingSkillResults]);
 
   const landingPaginationItems = useMemo(() => {
     if (landingTotalPages <= 7) return Array.from({ length: landingTotalPages }, (_, index) => index + 1);
@@ -1361,12 +1366,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     const hasMcpResults = landingMcpResults.length > 0;
     const hasSkillResults = landingSkillResults.length > 0;
     const hasDataProductResults = landingDataProductResults.length > 0;
+    const hasPluginResults = landingPluginResults.length > 0;
 
     if (
       (featuredTab === "agents" && hasAgentResults)
       || (featuredTab === "mcps" && hasMcpResults)
       || (featuredTab === "skills" && hasSkillResults)
       || (featuredTab === "data_products" && hasDataProductResults)
+      || (featuredTab === "plugins" && hasPluginResults)
     ) {
       return;
     }
@@ -1385,6 +1392,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
     if (hasDataProductResults) {
       setFeaturedTab("data_products");
+      return;
+    }
+    if (hasPluginResults) {
+      setFeaturedTab("plugins");
     }
   }, [
     activeSearchQuery,
@@ -1396,6 +1407,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     landingMcpResults.length,
     landingSkillResults.length,
     landingDataProductResults.length,
+    landingPluginResults.length,
     SearcgAgentLoading,
     searchTriggered,
   ]);
@@ -1483,6 +1495,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
   }, [allSkillsData, dispatch, fetchSkillsData]);
 
+  // Dispatch plugin results to Redux
+  useEffect(() => {
+    if (landingPluginResults && landingPluginResults.length > 0) {
+      dispatch(setAllPluginsDetails(landingPluginResults));
+    }
+  }, [landingPluginResults, dispatch]);
+
   // Store search results from API for use in filtering
   useEffect(() => {
     if (searchCatalogData?.catalogSearch?.statusCode === 200) {
@@ -1522,6 +1541,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     setLandingMcpPage(1);
     setLandingSkillPage(1);
     setLandingDataProductPage(1);
+    setLandingPluginPage(1);
   }, [activeFilters, activeSearchQuery, featuredTab, selectedLanguage, sidebarFilter.catalogDataId, sidebarFilter.category]);
 
   useEffect(() => {
@@ -1535,6 +1555,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     }
     if (featuredTab === "data_products") {
       if (landingDataProductPage > landingTotalPages) setLandingDataProductPage(landingTotalPages);
+      return;
+    }
+    if (featuredTab === "plugins") {
+      if (landingPluginPage > landingTotalPages) setLandingPluginPage(landingTotalPages);
       return;
     }
     if (landingPage > landingTotalPages) setLandingPage(landingTotalPages);
@@ -1632,6 +1656,16 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     scrollToSection("featured-agents-section");
   };
 
+  const noPermissionPopupMessage = "Your current user role does not have the required permissions to perform this action. Please switch your persona to Engineering.";
+
+  const handleRegisterAssetClick = () => {
+    if (persona === "engineering") {
+      navigate(registerAssetPath);
+      return;
+    }
+    setShowPermissionPopup(true);
+  };
+
   const handleSidebarCatalogSelect = React.useCallback((nextFilter) => {
     setActiveFilters([]);
     setSidebarFilter({
@@ -1683,6 +1717,54 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     } catch (err) {
       toast.error("Download failed", {
         // description: err?.message || "Could not download repository",
+        duration: 10000,
+        closeButton: false,
+        position: "bottom-right",
+        classNames: {
+          toast:
+            "group-[.toaster]:!bg-red-100/90 group-[.toaster]:!border-red-300/70 group-[.toaster]:!text-red-900 group-[.toaster]:backdrop-blur-md",
+          description: "group-[.toast]:!text-red-800/85",
+        },
+      });
+    }
+  };
+
+  
+  // Plugin-only download: prompts the user to choose a save location via the OS file picker.
+  const handlePluginDownload = async (asset) => {
+    const pluginName = asset?.name || asset?.asset_name;
+    const branch = asset?.branch || "main";
+    if (!pluginName) return;
+
+    try {
+      const { data } = await cloneAndDownload({ variables: { skillName: pluginName, branch, assetType: "plugin" } });
+      const result = data?.cloneAndDownloadRepo;
+      if (!result?.success) throw new Error(result?.error || "Download failed");
+      if (!result?.fileContent) throw new Error("Empty file content returned by server");
+
+      const saveResult = await savePluginZipToUserLocation(result.fileContent, pluginName);
+      if (saveResult?.cancelled) {
+        toast.info("Download cancelled", {
+          duration: 4000,
+          closeButton: false,
+          position: "bottom-right",
+        });
+      } else if (saveResult?.saved) {
+        toast.success("Plugin downloaded successfully", {
+          duration: 5000,
+          closeButton: false,
+          position: "bottom-right",
+          classNames: {
+            toast:
+              "group-[.toaster]:!bg-green-100/90 group-[.toaster]:!border-green-300/70 group-[.toaster]:!text-green-900 group-[.toaster]:backdrop-blur-md",
+            description: "group-[.toast]:!text-green-800/85",
+          },
+        });
+      }
+    } catch (err) {
+      console.error("Plugin download failed", err);
+      toast.error("Download failed", {
+        // description: err?.message || "Could not download plugin",
         duration: 10000,
         closeButton: false,
         position: "bottom-right",
@@ -1785,8 +1867,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 <DropdownMenuTrigger asChild>
                   <button
                     className={`flex h-8 items-center gap-1.5 rounded-lg px-2.5 ${tokens.textSecondary} transition-colors ${landingTheme.topControlHover}`}
-                    title={tr("changeLanguage", { defaultValue: "Change language" })}
-                    aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
+                    title={tr("common.changeLanguage", { defaultValue: "Change language" })}
+                    aria-label={tr("common.changeLanguage", { defaultValue: "Change language" })}
                     type="button"
                   >
                     <Globe className="h-4 w-4" />
@@ -1800,7 +1882,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 >
                   {/* Old className: "px-4 py-3 text-sm font-medium" */}
                   <DropdownMenuLabel className={`px-4 py-3 text-sm font-medium ${light ? "" : "text-[hsl(174_12%_64%)]"}`}>
-                    {tr("changeLanguage", { defaultValue: "Language" })}
+                    {tr("common.changeLanguage", { defaultValue: "Change language" })}
                   </DropdownMenuLabel>
                   {/* Old className: default separator */}
                   <DropdownMenuSeparator className={light ? "" : "bg-[hsl(183_26%_18%)]"} />
@@ -1818,14 +1900,6 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <button
-                className={`relative flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${landingTheme.bellButton}`}
-                style={{ pointerEvents: "none" }}
-                title={tr("common.comingSoon", { defaultValue: "Coming soon" })}
-                type="button"
-              >
-                <Bell className="h-[18px] w-[18px]" />
-              </button>
             </div>
           </div>
         </header>
@@ -1840,7 +1914,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
           onCatalogSelect={handleSidebarCatalogSelect}
         />
 
-        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
+        <div ref={mainScrollRef} className={`ppl-scrollbar relative min-h-0 flex-1 overflow-auto pt-[54px] transition-all duration-300 flex flex-col ${sidebarCollapsed ? "ml-[60px]" : "ml-[210px]"}`}>
+          <div className="flex-1">
           {showMarketplaceLanding ? (
             <main className="relative z-10">
               <section className="relative overflow-hidden px-6 pb-12 pt-16 md:px-10 lg:px-12 lg:pt-20">
@@ -1900,14 +1975,14 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                       </span>
                       <span>{" "}</span>
                       <span style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}>
-                        {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "Workflows and MCP’s, all in one place" })}
+                        {tr("ppl.reinventedLanding.hero.titleLine2Rest", { defaultValue: "MCPs, Skills, Data Products and Plugins, all in one place." })}
                       </span>
                     </div>
                     <p
                       className="mx-auto mt-5 max-w-[640px] whitespace-pre-line text-[1rem] leading-[1.45] text-[#67727b] md:text-[1rem]"
                       style={brandConfig.banner_image?.text_color ? { color: brandConfig.banner_image.text_color } : undefined}
                     >
-                      {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCP and skills across Accenture" })}
+                      {tr("ppl.reinventedLanding.hero.subtitle", { defaultValue: "Agent Marketplace is your place to discover, activate, and manage\ntrusted agents, MCPs, skills, data products and plugins across Accenture" })}
                     </p>
                   </motion.div>
 
@@ -2024,11 +2099,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                             type="button"
                             disabled={isUpcoming}
                             onClick={() => {
-                              if (isUpcoming) return;
-                              setFeaturedTab(tab.id);
-                              if (assetTypeOptions.some((option) => option.id === tab.id)) {
-                                setAssetType(tab.id);
-                              }
+                              if (!isUpcoming) setFeaturedTab(tab.id);
                             }}
                             className={[
                               "relative pb-3 transition-colors",
@@ -2106,7 +2177,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                           onToggleFavorite={handleToggleFavorite}
                           onPrimary={() => handleAssetPrimary(asset, type)}
                           onDetails={() => handleAssetDetails(asset, type)}
-                          onDownload={() => handleSkillDownload(asset)}
+                          onDownload={() => (type === "plugins" ? handlePluginDownload(asset) : handleSkillDownload(asset))}
                           runCount={type === "agents" ? agentRunCounts[asset.asset_id] : undefined}
                         />
                       ))}
@@ -2129,6 +2200,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                   setLandingSkillPage(landingCurrentPage - 1);
                                 } else if (featuredTab === "data_products") {
                                   setLandingDataProductPage(landingCurrentPage - 1);
+                                } else if (featuredTab === "plugins") {
+                                  setLandingPluginPage(landingCurrentPage - 1);
                                 } else {
                                   setLandingPage(landingCurrentPage - 1);
                                 }
@@ -2156,6 +2229,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                       setLandingSkillPage(item);
                                     } else if (featuredTab === "data_products") {
                                       setLandingDataProductPage(item);
+                                    } else if (featuredTab === "plugins") {
+                                      setLandingPluginPage(item);
                                     } else {
                                       setLandingPage(item);
                                     }
@@ -2195,6 +2270,8 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                                   setLandingSkillPage(landingCurrentPage + 1);
                                 } else if (featuredTab === "data_products") {
                                   setLandingDataProductPage(landingCurrentPage + 1);
+                                } else if (featuredTab === "plugins") {
+                                  setLandingPluginPage(landingCurrentPage + 1);
                                 } else {
                                   setLandingPage(landingCurrentPage + 1);
                                 }
@@ -2270,7 +2347,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <h2 className={`inline-block bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
                       style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
                     >
-                      {tr("ppl.reinventedLanding.register.title", { defaultValue: "Want to register Agents & MCPs" })}
+                      {tr("ppl.reinventedLanding.register.title", { defaultValue: "Want to register Agents, MCPs, Skills, Data Products and Plugins" })}
                     </h2>
                     <p className={`mt-2 text-[13px] ${landingTheme.whySubtext}`}>
                       {tr("ppl.reinventedLanding.register.subtitle", { defaultValue: "The Marketplace enables onboarding of agents through multiple registration models while ensuring alignment with industry standards for agent orchestration" })}
@@ -2281,14 +2358,13 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                     <div title={persona !== "engineering" ? tr("common.noPermission", { defaultValue: "The current user role does not have the required permissions to perform this action." }) : ""}>
                       <button
                         type="button"
-                        onClick={() => navigate(registerAssetPath)}
+                        onClick={handleRegisterAssetClick}
                         className={[
                           "group flex w-full max-w-[22rem] items-center gap-3 rounded-[18px] border px-4 py-3 text-left shadow-[0_10px_28px_rgba(15,23,42,0.08)] transition-all duration-200 hover:-translate-y-[1px]",
                           light
                             ? "border-[rgba(221,229,233,0.95)] bg-white hover:border-[rgba(188,218,208,0.95)] hover:shadow-[0_16px_36px_rgba(162,185,176,0.18)]"
                             : "border-[hsl(183_25%_20%)] bg-[hsl(183_29%_13%)] hover:border-[hsl(174_28%_36%)] hover:shadow-[0_16px_36px_rgba(4,16,18,0.35)]",
                         ].join(" ")}
-                        style={{ pointerEvents: persona !== "engineering" ? "none" : "default" }}
                       >
                         <span
                           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] ${hasBrandColors ? "" : "bg-[linear-gradient(135deg,#7bbd67_0%,#69a95c_100%)]"} text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]`}
@@ -2298,10 +2374,10 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className={`block text-[14px] font-medium ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
-                            {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an agent" })}
+                            {tr("ppl.reinventedLanding.register.buttonTitle", { defaultValue: "Register an asset" })}
                           </span>
                           <span className={`mt-1 block text-[12px] leading-[1.45] ${light ? "text-[#4b5563]" : "text-[hsl(174_12%_68%)]"}`}>
-                            {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add custom knowledge, workflows, and skills to the Marketplace" })}
+                            {tr("ppl.reinventedLanding.register.buttonBody", { defaultValue: "Add agents, MCPs, skills, data products and plugins" })}
                           </span>
                         </span>
                       </button>
@@ -2357,7 +2433,7 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
 
             </main>
           ) : (
-            <div className="px-6 pb-12 pt-8 md:px-10 lg:px-12">
+            <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-12 pt-16 md:px-10 lg:px-12">
               <div className="mx-auto max-w-[1440px]">
                 <Outlet
                   key={outletKey}
@@ -2399,33 +2475,34 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
               </div>
             </div>
           )}
-          <footer className={`px-6 pt-10 pb-4 md:px-10 lg:px-12 ${landingTheme.footer} ${landingTheme.footerBorder}`}>
-            <div className="mx-auto grid max-w-[1220px] gap-10 md:grid-cols-[1.45fr_repeat(4,1fr)]">
-              <div>
-                <h3
-                  className={`whitespace-nowrap bg-clip-text text-transparent md:text-[2rem] ${hasBrandColors ? "" : "bg-[linear-gradient(90deg,#4ebdc7_0%,#61c1bf_28%,#86b88c_48%,#99b67d_58%,#b8ae67_78%,#d29c30_100%)]"}`}
-                  style={hasBrandColors ? { background: grad(90), WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", backgroundClip: "text" } : undefined}
-                >{tr("ppl.reinventedLanding.about.title", { defaultValue: "About Marketplace" })}</h3>
-                <p className={`mt-4 max-w-[275px] text-[12px] leading-6 ${landingTheme.footerBody}`}>
-                  {tr("ppl.reinventedLanding.about.body", { defaultValue: "Accenture's AI Agent Marketplace connects enterprise teams with production-ready AI assets, accelerating innovation and driving measurable business outcomes." })}
-                </p>
-              </div>
+          </div>
 
-              {footerColumns.map((column) => (
-                <div key={column.titleKey}>
-                  <h4 className={`text-[14px] font-medium ${landingTheme.footerHeading}`}>{tr(column.titleKey, { defaultValue: column.defaultTitle })}</h4>
-                  <div className={`mt-4 space-y-3 text-[13px] ${landingTheme.footerLink}`}>
-                    {column.links.map((link) => (
-                      <div key={link.key}>{tr(link.key, { defaultValue: link.defaultText })}</div>
-                    ))}
-                  </div>
+          <div className={`px-6 pb-4 text-center text-[12px] ${landingTheme.footerBody}`}>
+            {tr("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
+          </div>
+
+          {showPermissionPopup && (
+            <div className="fixed inset-0 z-[90] flex items-center justify-center bg-black/40 px-4">
+              <div
+                className={`w-full max-w-[560px] rounded-2xl border p-6 shadow-[0_18px_46px_rgba(2,12,22,0.28)] ${light
+                  ? "border-[hsl(200_15%_86%)] bg-white"
+                  : "border-[hsl(183_25%_20%)] bg-[hsl(183_30%_12%)]"}`}
+              >
+                <p className={`text-sm leading-[1.55] ${light ? "text-[#1f2937]" : "text-[hsl(0_0%_96%)]"}`}>
+                  {noPermissionPopupMessage}
+                </p>
+                <div className="mt-5 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setShowPermissionPopup(false)}
+                    className="inline-flex h-9 min-w-[76px] items-center justify-center rounded-[10px] bg-[#53c0c8] px-4 text-[13px] font-medium text-white transition-colors hover:bg-[#40aeb6]"
+                  >
+                    OK
+                  </button>
                 </div>
-              ))}
+              </div>
             </div>
-            <div className={`mt-6 border-t pt-4 text-center text-[12px] ${landingTheme.footerCopyright} ${landingTheme.footerBody}`}>
-              {tr("ppl.reinventedLanding.footer.copyright", { defaultValue: "© 2026 Accenture. All rights reserved." })}
-            </div>
-          </footer>
+          )}
         </div>
       </div>
 
@@ -2433,4 +2510,3 @@ function PPLReInventedInner({ persona = "employee" } = {}) {
     </>
   );
 }
-

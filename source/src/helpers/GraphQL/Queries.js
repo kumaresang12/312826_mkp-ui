@@ -40,6 +40,16 @@ query FetchDataProducts($assetId:String, $lang:String, $assetIds:[String], $page
   }
 }`;
 
+export const fetchPluginsQuery = gql`
+query FetchPlugins($lang: String, $page:Int, $limit:Int, $assetId:String, $assetIds:[String], $catalogId:Int, $catalogDataId:Int) {
+  fetchPlugins(lang: $lang, page:$page, limit:$limit, assetId:$assetId, assetIds:$assetIds, catalogId:$catalogId, catalogDataId:$catalogDataId) {
+    statusCode
+    statusMessage
+    totalCount
+    data
+  }
+}`;
+
 export const recommendAgentsQuery = gql`
 query RecommendAgents($name: String, $departmentId: Int, $domainIds: [Int], $lang: String) {
     recommendAgents(name: $name, departmentId: $departmentId, domainIds: $domainIds, lang: $lang) {
@@ -99,13 +109,14 @@ query FetchSections {
 }`;
 
 export const fetchAssetTypesQuery = gql`
-query FetchAssetTypes {
-    fetchAssetTypes {
+query FetchAssetTypes($lang: String) {
+    fetchAssetTypes(lang: $lang) {
         statusCode
         statusMessage
         data {
             assetTypeId
             assetTypeName
+            displayName
             description
             image
             referenceTableName
@@ -145,6 +156,7 @@ query FetchDepartments($lang: String) {
         data {
             departmentId
             departmentName
+            displayName
             description
             isActive
         }
@@ -152,8 +164,8 @@ query FetchDepartments($lang: String) {
 }`;
 
 export const fetchDomainsQuery = gql`
-query FetchDomains {
-    fetchDomains {
+query FetchDomains($lang: String) {
+    fetchDomains(lang: $lang) {
         statusCode
         statusMessage
         data {
@@ -190,8 +202,8 @@ query FetchRuntimes($lang: String) {
 `;
 
 export const fetchValidatorStatusQuery = gql`
-query FetchValidatorStatus($contributionId: UUID!) {
-    fetchValidatorStatus(contributionId: $contributionId) {
+query FetchValidatorStatus($contributionId: UUID!,$lang:String) {
+    fetchValidatorStatus(contributionId: $contributionId, lang:$lang) {
         statusCode
         statusMessage
         data {
@@ -215,12 +227,14 @@ query FetchContributions(
     $departments: [String]
     $statuses: [String]
     $failureTypes: [String]
+    $lang:String
 ) {
     fetchContributions(
         agentName: $agentName
         departments: $departments
         statuses: $statuses
         failureTypes: $failureTypes
+        lang:$lang
     ) {
         statusCode
         statusMessage
@@ -254,8 +268,8 @@ query FetchContributions(
 `;
 
 export const fetchContributionByDepartment = gql`
-query FetchContributionByDepartment {
-    fetchContributionByDepartment {
+query FetchContributionByDepartment ($lang: String){
+    fetchContributionByDepartment (lang: $lang){
         statusCode
         statusMessage
         data {
@@ -270,6 +284,7 @@ query FetchContributionByDepartment {
     }
 }
 `;
+ 
 export const fetchContributionCount = gql`
 query FetchContributionCount($statuses: [String]) {
     fetchContributionCount(statuses: $statuses) {
@@ -285,8 +300,8 @@ query FetchContributionCount($statuses: [String]) {
 `;
 
 export const fetchDataHubFileContent = gql`
-query FetchDataHubFileContent($filePath: String!, $fileName: String!) {
-    fetchDataHubFileContent(filePath: $filePath, fileName: $fileName) {
+query FetchDataHubFileContent($filePath: String!, $fileName: String!, $lang: String) {
+    fetchDataHubFileContent(filePath: $filePath, fileName: $fileName, lang: $lang) {
         statusCode
         statusMessage
         data
@@ -295,8 +310,8 @@ query FetchDataHubFileContent($filePath: String!, $fileName: String!) {
 `;
 
 export const fetchMcpContributions = gql`
-query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String]) {
-    fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses) {
+query FetchMcpContributions($mcpName: String, $departments: [String], $statuses: [String],$lang:String) {
+    fetchMcpContributions(mcpName: $mcpName, departments: $departments, statuses: $statuses,lang:$lang) {
         statusCode
         statusMessage
         data {
@@ -324,11 +339,13 @@ query FetchActiveValidations(
         $departmentId: Int!
         $assetType: String!
         $contributionType: String!
+        $lang: String
     ) {
     fetchActiveValidations(
         departmentId: $departmentId
         assetType: $assetType
         contributionType: $contributionType
+        lang: $lang
     ) {
         statusCode
         statusMessage
@@ -716,8 +733,8 @@ export const FETCH_RUNTIMES = gql`
 `;
 
 export const fetchDepartmentCatalogQuery = gql`
-  query FetchDepartmentCatalog($departmentId: Int!) {
-    fetchDepartmentCatalog(departmentId: $departmentId) {
+  query FetchDepartmentCatalog($departmentId: Int!,$lang: String) {
+    fetchDepartmentCatalog(departmentId: $departmentId,lang: $lang) {
       statusCode
       statusMessage
       data {

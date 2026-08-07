@@ -2,6 +2,9 @@
   "common": {
     "language": "اللغة",
     "changeLanguage": "تغيير اللغة",
+    "signedIn": "تم تسجيل الدخول",
+    "logout": "تسجيل الخروج",
+    "publisher": "الناشر",
     "collapse": "طي",
     "expand": "توسيع",
     "noPermission": "دور المستخدم الحالي لا يملك الأذونات المطلوبة لتنفيذ هذا الإجراء.",
@@ -133,6 +136,7 @@
     "closeMessage": "إغلاق الرسالة",
     "reject": "رفض",
     "activate": "تفعيل",
+    "deactivate": "إلغاء التفعيل",
     "asset": "أصل",
     "contributor": "المساهم",
     "deployment": "النشر",
@@ -177,7 +181,13 @@
       "hour": "h",
       "day": "d"
     },
-    "unknown": "Unknown"
+    "unknown": "غير معروف",
+    "yes": "نعم",
+    "no": "لا",
+    "true": "صحيح",
+    "false": "خطأ",
+    "validate": "تحقق",
+    "review": "مراجعة"
   },
   "ppl": {
     "brand": {
@@ -204,7 +214,7 @@
     "landing": {
       "header": {
         "title": "إعادة الابتكار",
-        "subtitle": "Marketplace"
+        "subtitle": "السوق"
       },
       "hero": {
         "title": "اكتشف وقارن وأطلق وكلاء الذكاء الاصطناعي للمؤسسات من خلال سوق منسق واحد.",
@@ -255,9 +265,9 @@
         "bannerLabel": "سوق وكلاء الذكاء الاصطناعي",
         "titleLine1": "اكتشف حلولاً مؤسسية جاهزة",
         "titleLine2Accent": "الوكلاء،",
-        "titleLine2Rest": "وسير العمل وMCP، كلها في مكان واحد",
+        "titleLine2Rest": "MCPs والمهارات ومنتجات البيانات والإضافات، كل ذلك في مكان واحد.",
         "titleLine2": "وكلاء وحلول وMCP والمزيد",
-        "subtitle": "يمنحك سوق الوكلاء مكاناً لاكتشاف وتفعيل وإدارة\nالوكلاء الموثوقين وMCP والمهارات عبر Accenture",
+        "subtitle": "سوق الوكلاء هو مكانك لاكتشاف وتفعيل وإدارة\nالوكلاء الموثوقين وMCPs والمهارات ومنتجات البيانات والإضافات عبر Accenture",
         "exploreFullCatalog": "استكشف الكتالوج الكامل"
       },
       "assetTypes": {
@@ -321,41 +331,13 @@
         }
       },
       "register": {
-        "title": "هل تريد تسجيل الوكلاء و MCPs؟",
+        "title": "هل تريد تسجيل الوكلاء وMCPs والمهارات ومنتجات البيانات والإضافات؟",
         "subtitle": "يتيح Marketplace ضم الوكلاء من خلال نماذج تسجيل متعددة مع ضمان التوافق مع معايير الصناعة الخاصة بتنظيم الوكلاء.",
-        "buttonTitle": "تسجيل وكيل",
-        "buttonBody": "أضف معرفة مخصصة وسير عمل ومهارات إلى السوق"
-      },
-      "about": {
-        "title": "حول Marketplace",
-        "body": "يربط سوق وكلاء الذكاء الاصطناعي من Accenture فرق المؤسسات بأصول ذكاء اصطناعي جاهزة للإنتاج، مما يسرّع الابتكار ويحقق نتائج أعمال قابلة للقياس."
+        "buttonTitle": "تسجيل أصل",
+        "buttonBody": "أضف الوكلاء وخوادم MCP والمهارات ومنتجات البيانات والمكونات الإضافية"
       },
       "footer": {
-        "copyright": "© 2026 Accenture. جميع الحقوق محفوظة.",
-        "columns": {
-          "customers": "للعملاء",
-          "partners": "للشركاء",
-          "business": "الأعمال",
-          "company": "الشركة"
-        },
-        "links": {
-          "aiAgentCatalog": "كتالوج وكلاء الذكاء الاصطناعي",
-          "enterpriseSolutions": "حلول المؤسسات",
-          "pricingPlans": "خطط الأسعار",
-          "supportCenter": "مركز الدعم",
-          "partnerProgram": "برنامج الشركاء",
-          "apiDocumentation": "توثيق API",
-          "integrationHub": "مركز التكامل",
-          "developerPortal": "بوابة المطورين",
-          "caseStudies": "دراسات الحالة",
-          "industryInsights": "رؤى القطاع",
-          "responsibleAi": "الذكاء الاصطناعي المسؤول",
-          "securityCompliance": "الأمن والامتثال",
-          "aboutAccenture": "حول Accenture",
-          "careers": "الوظائف",
-          "newsroom": "الأخبار",
-          "contactUs": "اتصل بنا"
-        }
+        "copyright": "© 2026 Accenture. جميع الحقوق محفوظة."
       }
     },
     "tabs": {
@@ -489,8 +471,10 @@
         "provideAssetDetails": "قدّم تفاصيل الأصل",
         "selectContributionMode": "اختر وضع المساهمة",
         "provideAgentDetails": "قدّم تفاصيل الوكيل ومقاييس ROI",
+        "provideDataProductDetails": "قدّم تفاصيل منتج البيانات",
         "reviewValidationResults": "راجع نتائج التحقق",
-        "provideMcpDetails": "تقديم تفاصيل MCP"
+        "provideMcpDetails": "تقديم تفاصيل MCP",
+        "provideSkillDetails": "تقديم تفاصيل المهارة"
       },
       "bulkUpload": {
         "title": "رفع دفعي",
@@ -527,13 +511,155 @@
         "title": {
           "packagedagent": "رفع manifest الوكيل",
           "deployed": "تسجيل وكيل منشور",
-          "sourcecode": "رفع شفرة المصدر"
+          "sourcecode": "رفع شفرة المصدر",
+          "sourcecodeSkill": "تحميل الكود المصدري للمهارة",
+          "dataproduct": "تحميل منتج البيانات"
         },
         "subtitle": "قدّم المعلومات المطلوبة لتسجيل وكيلك"
+      },
+      "dataproduct": {
+        "step4": {
+          "subtitle": "قم بتحميل الملف التعريفي وتسجيل منتج البيانات الخاص بك"
+        },
+        "basic": {
+          "name": "الاسم", "namePh": "مثال: تحليل مهارات مسار الأدوار",
+          "version": "الإصدار", "versionPh": "مثال: 1.0.0",
+          "description": "الوصف", "descriptionPh": "اصف ما يفعله منتج البيانات الخاص بك...",
+          "dataProductType": "نوع منتج البيانات", "dataProductTypePh": "اختر نوع منتج البيانات",
+          "typeSource": "مصدر", "typeConsumption": "استهلاك", "typeAggregate": "مجمَّع",
+          "valueProposition": "عرض القيمة", "valuePropositionPh": "أدخل عرض القيمة الخاص بك",
+          "frequency": "التكرار", "frequencyPh": "مثال: يومي، أسبوعي، شهري، مخصص",
+          "customFrequency": "تكرار مخصص", "customFrequencyPh": "أدخل التكرار المخصص",
+          "publisher": "الناشر", "publisherPh": "أدخل الناشر",
+          "license": "الترخيص", "licensePh": "أدخل الترخيص",
+          "department": "القسم", "departmentPh": "أدخل القسم",
+          "lastUpdated": "آخر تحديث", "lastUpdatedPh": "مثال: 2023-08-15",
+          "function": "الوظيفة", "functionPh": "أدخل وظيفة المنتج",
+          "reinventionPartner": "شريك ReInvention", "reinventionPartnerPh": "أدخل شريك ReInvention",
+          "industry": "الصناعة", "industryPh": "مثال: البنوك، الرعاية الصحية، التجزئة",
+          "dataType": "نوع البيانات", "dataTypePh": "مثال: طرف ثالث، عميل، Accenture"
+        },
+        "schema": {
+          "dataElements": "عناصر البيانات",
+          "businessTerm": "المصطلح التجاري", "businessTermPh": "مثال: معرف العميل",
+          "criticalDataElement": "عنصر البيانات الحيوي",
+          "systemOfRecord": "نظام السجل", "systemOfRecordPh": "مثال: SAP، Salesforce",
+          "derived": "مشتق",
+          "defaultValue": "القيمة الافتراضية", "defaultValuePh": "مثال: N/A",
+          "validValues": "القيم الصالحة", "validValuesPh": "مثال: نشط، غير نشط",
+          "description": "الوصف", "descriptionPh": "اصف هذا العنصر من البيانات...",
+          "dataQualityRules": "قواعد جودة البيانات", "addRule": "إضافة قاعدة",
+          "elementName": "اسم العنصر", "elementNamePh": "مثال: عمر العميل",
+          "ruleDescription": "الوصف", "ruleDescriptionPh": "اصف قاعدة الجودة...",
+          "attributeType": "نوع السمة", "attributeTypePh": "مثال: نص، عدد صحيح",
+          "pii": "PII",
+          "sourceSystem": "النظام المصدر", "sourceSystemPh": "مثال: SAP، Oracle",
+          "dimension": "البُعد", "dimensionPh": "مثال: الاكتمال، الدقة، التوقيت، التفرد، الصحة، الاتساق",
+          "rule": "القاعدة", "rulePh": "حدد قاعدة الجودة...",
+          "metrics": "المقاييس",
+          "metricsName": "الاسم", "metricsNamePh": "مثال: معدل الاحتفاظ بالعملاء",
+          "metricsCategory": "الفئة", "metricsCategoryPh": "مثال: مؤشر KPI للأعمال",
+          "metricsDescription": "الوصف", "metricsDescriptionPh": "اصف هذا المقياس...",
+          "metricsGranularity": "الدقة", "metricsGranularityPh": "مثال: يومي، شهري",
+          "metricsDerivedFrom": "مشتق من", "metricsDerivedFromPh": "مثال: جداول الطلبات والإيرادات",
+          "metricsComputationLogic": "منطق الحساب", "metricsComputationLogicPh": "مثال: العملاء_المحتفظ_بهم / إجمالي_العملاء",
+          "ruleLabel": "القاعدة"
+        },
+        "lineage": {
+          "title": "التسلسل",
+          "sourceSystem": "النظام المصدر", "sourceSystemPh": "مثال: SAP",
+          "sourceSchema": "مخطط المصدر", "sourceSchemaPh": "مثال: dbo",
+          "sourceTable": "جدول المصدر", "sourceTablePh": "مثال: customer_master",
+          "sourceField": "حقل المصدر", "sourceFieldPh": "مثال: customer_id",
+          "sourceFunctionalName": "الاسم الوظيفي للمصدر", "sourceFunctionalNamePh": "مثال: معرف العميل",
+          "sourceMetricName": "اسم مقياس المصدر", "sourceMetricNamePh": "مثال: إجمالي الإيرادات",
+          "sourceDataType": "نوع بيانات المصدر", "sourceDataTypePh": "مثال: VARCHAR",
+          "sourcePrecision": "دقة المصدر", "sourcePrecisionPh": "مثال: 10",
+          "sourceIsKey": "المصدر هو مفتاح", "sourceNotNull": "المصدر ليس فارغاً",
+          "transformationLogic": "منطق التحويل", "transformationLogicPh": "مثال: CASE WHEN status = 'A' THEN 'Active'",
+          "errorHandling": "معالجة الأخطاء", "errorHandlingPh": "مثال: التوجيه إلى جدول الأخطاء",
+          "joinKey": "مفتاح الربط", "joinKeyPh": "مثال: customer_id",
+          "transformationComments": "تعليقات التحويل", "transformationCommentsPh": "إضافة ملاحظات التحويل",
+          "targetSchema": "مخطط الهدف", "targetSchemaPh": "مثال: curated",
+          "targetTable": "جدول الهدف", "targetTablePh": "مثال: dim_customer",
+          "targetBusinessFieldName": "اسم حقل الأعمال في الهدف", "targetBusinessFieldNamePh": "مثال: اسم العميل",
+          "targetTechnicalFieldName": "اسم الحقل التقني في الهدف", "targetTechnicalFieldNamePh": "مثال: cust_nm",
+          "targetDescription": "وصف الهدف", "targetDescriptionPh": "اصف الحقل الهدف",
+          "targetTechnicalAlias": "الاسم المستعار التقني للهدف", "targetTechnicalAliasPh": "مثال: c_nm",
+          "targetFormat": "تنسيق الهدف", "targetFormatPh": "مثال: YYYY-MM-DD",
+          "targetLength": "طول الهدف", "targetLengthPh": "مثال: 255",
+          "targetDataType": "نوع بيانات الهدف", "targetDataTypePh": "مثال: DECIMAL",
+          "targetPrecision": "دقة الهدف", "targetPrecisionPh": "مثال: 10",
+          "targetIsKey": "الهدف هو مفتاح", "targetNotNull": "الهدف ليس فارغاً",
+          "pii": "PII",
+          "piiHandling": "معالجة PII", "piiHandlingPh": "مثال: مُقنَّع في الأنظمة المستخدِمة",
+          "securityComments": "تعليقات الأمان", "securityCommentsPh": "إضافة ملاحظات الأمان",
+          "errTargetFormatInvalid": "يجب أن يكون تنسيق الهدف بالصيغة YYYY-MM-DD.",
+          "errTargetLengthInvalid": "يجب أن يكون طول الهدف رقمًا أو عشريًا.",
+          "errSourcePrecisionInvalid": "يجب أن تكون دقة المصدر رقمًا أو عشريًا.",
+          "errTargetPrecisionInvalid": "يجب أن تكون دقة الهدف رقمًا أو عشريًا."
+        },
+        "usecase": {
+          "businessUseCases": "حالات استخدام الأعمال",
+          "captureSubtitle": "التقط سيناريوهات الأعمال الفعلية التي سيُستخدم فيها منتج البيانات هذا.",
+          "addUseCase": "إضافة حالة استخدام",
+          "addClearTitle": "أضف عنواناً واضحاً وصف قيمة الأعمال.",
+          "title": "العنوان", "titlePh": "مثال: تحليل ترك العملاء",
+          "description": "الوصف", "descriptionPh": "اشرح كيف سيُستخدم منتج البيانات هذا، ومن يستفيد منه، وما قرار الأعمال الذي يدعمه...",
+          "errTitleRequired": "العنوان مطلوب.",
+          "errDescriptionRequired": "الوصف مطلوب.",
+          "useCaseLabel": "حالة الاستخدام",
+          "scenarioLabel": "السيناريو"
+        },
+        "audience": {
+          "targetAudience": "الجمهور المستهدف",
+          "internal": "داخلي",
+          "internalDesc": "للموظفين والفرق الداخلية وسير عمل المؤسسة",
+          "consumerFacing": "موجَّه للمستهلك",
+          "consumerFacingDesc": "للمستخدمين الخارجيين والشركاء والتجارب العامة",
+          "errConsumersRequired": "يجب تحديد الجمهور المستهدف.",
+          "errToastTitle": "معلومات الجمهور تحتوي على أخطاء في التحقق",
+          "errReviewMessage": "يرجى مراجعة الرسائل على مستوى الحقل والمحاولة مرة أخرى."
+        },
+        "governance": {
+          "ownerEnterpriseId": "معرف المؤسسة لمالك منتج البيانات", "ownerEnterpriseIdPh": "أدخل معرف المؤسسة للمالك",
+          "dataOwnerEnterpriseId": "معرف المؤسسة لمالك البيانات", "dataOwnerEnterpriseIdPh": "أدخل معرف المؤسسة لمالك البيانات",
+          "dataStewardEnterpriseId": "معرف المؤسسة لأمين البيانات", "dataStewardEnterpriseIdPh": "أدخل معرف المؤسسة لأمين البيانات",
+          "status": "الحالة", "statusPh": "أدخل الحالة",
+          "credentialed": "معتمد",
+          "sensitiveDataTypes": "أنواع البيانات الحساسة", "sensitiveDataTypesPh": "مثال: PII/NA",
+          "errOwnershipRequired": "مطلوب معرف مالك واحد على الأقل (مالك منتج البيانات، مالك البيانات، أو أمين البيانات).",
+          "errCredentialedRequired": "الاعتماد مطلوب (نعم أو لا).",
+          "errCredentialedPII": "يجب أن يكون الاعتماد \"نعم\" عندما تتضمن أنواع البيانات الحساسة PII.",
+          "errSensitiveRequired": "مطلوب نوع بيانات حساسة واحد على الأقل.",
+          "errToastTitle": "معلومات الحوكمة تحتوي على أخطاء في التحقق",
+          "errReviewMessage": "يرجى مراجعة الرسائل على مستوى الحقل والمحاولة مرة أخرى."
+        },
+        "validation": {
+          "completedDesc": "اكتمل التحقق من صحة الملف التعريفي لمنتج البيانات بنجاح.",
+          "outcome": "النتيجة",
+          "summary": "الملخص",
+          "riskLevel": "مستوى المخاطر",
+          "findings": "النتائج",
+          "severityLevel": "مستوى الخطورة",
+          "manifestField": "حقل الملف التعريفي",
+          "message": "الرسالة",
+          "suggestedFix": "الإصلاح المقترح",
+          "notAvailable": "غير متاح",
+          "na": "N/A",
+          "noFindings": "لا توجد نتائج متاحة.",
+          "submitFailedTitle": "فشل تقديم منتج البيانات",
+          "submitSuccessTitle": "تم إضافة منتج البيانات"
+        }
       },
       "formTabs": {
         "technical": "تقني",
         "basic": "معلومات أساسية",
+        "schema": "المخطط",
+        "lineage": "التسلسل",
+        "usecase": "حالة الاستخدام",
+        "governance": "الحوكمة",
+        "additionalInfo": "معلومات إضافية",
         "roi": "ROI والقيمة",
         "validation": "الجمهور",
         "catalogPolicy": "سياسة الكتالوج",
@@ -679,7 +805,7 @@
         "mcpAuth": {
           "jwt": "JWT",
           "apiKey": "مفتاح API",
-          "bearerToken": "Bearer Token",
+          "bearerToken": "رمز الحامل",
           "oauth": "OAuth",
           "basic": "أساسي"
         },
@@ -701,7 +827,11 @@
         "mcpPasswordPh": "كلمة المرور",
         "capabilitiesDeployed": "القدرات *",
         "mcpAuthType": "مصادقة MCP",
-        "mcpJsonFile": "MCP JSON"
+        "mcpJsonFile": "MCP JSON",
+        "communicationProtocol": "بروتوكول الاتصال",
+        "communicationProtocolPlaceholder": "اختر بروتوكول الاتصال",
+        "communicationProtocolA2A": "A2A",
+        "communicationProtocolMCP": "MCP"
       },
       "common": {
         "validationToastDesc": "يرجى مراجعة رسائل الحقول والمحاولة مرة أخرى.",
@@ -798,6 +928,94 @@
             "label": "أصول ذات صلة",
             "description": "روابط إلى وكلاء أو MCP أو أدوات ذات صلة"
           }
+        },
+        "deployed": {
+          "media": {
+            "title": "الوسائط",
+            "coverImages": "صور الغلاف",
+            "demoVideo": "فيديو توضيحي",
+            "galleryImages": "صور المعرض"
+          },
+          "documentation": {
+            "title": "التوثيق",
+            "wiki": "ويكي",
+            "userGuide": "دليل المستخدم",
+            "apiDocumentation": "توثيق API"
+          },
+          "metrics": {
+            "title": "المقاييس والتحليلات",
+            "roiMetrics": "مقاييس ROI",
+            "usageMetrics": "مقاييس الاستخدام",
+            "slaDefinitions": "تعريفات SLA",
+            "costModel": "نموذج التكلفة"
+          },
+          "metadata": {
+            "title": "البيانات الوصفية",
+            "ownerContact": "جهة اتصال المالك",
+            "supportChannel": "قناة الدعم",
+            "tagsAndKeywords": "الوسوم والكلمات المفتاحية",
+            "addTag": "إضافة وسم أو كلمة مفتاحية"
+          }
+        }
+      },
+      "additionalInfo": {
+        "health": {
+          "title": "الصحة",
+          "readiness": "الجاهزية",
+          "liveness": "النشاط",
+          "path": "المسار",
+          "method": "الطريقة",
+          "initialDelaySeconds": "التأخير الأولي (ثواني)",
+          "timeoutSeconds": "المهلة (ثواني)",
+          "expectedStatusCode": "رمز الحالة المتوقع",
+          "periodSeconds": "الفترة (ثواني)",
+          "failureThreshold": "عتبة الفشل"
+        },
+        "observability": {
+          "title": "قابلية المراقبة",
+          "logging": "التسجيل",
+          "level": "المستوى",
+          "framework": "إطار العمل",
+          "metrics": "المقاييس",
+          "tracing": "التتبع"
+        },
+        "monitoring": {
+          "title": "المراقبة",
+          "metricsEndpoint": "نقطة نهاية المقاييس",
+          "logsEndpoint": "نقطة نهاية السجلات",
+          "tracingEnabled": "التتبع مفعّل",
+          "alerting": "التنبيهات",
+          "alertingSubtitle": "التنبيهات مفعّلة — قم بتكوين الحدود أدناه",
+          "errorRate": "معدل الخطأ",
+          "responseTime": "وقت الاستجابة",
+          "availability": "التوفر"
+        },
+        "permissions": {
+          "title": "الصلاحيات",
+          "network": "الشبكة",
+          "defaultDenyNetwork": "رفض الشبكة الافتراضي",
+          "dataRetentionDays": "أيام الاحتفاظ بالبيانات",
+          "dataEncryptionInTransit": "تشفير البيانات أثناء النقل",
+          "dataEncryptionAtRest": "تشفير البيانات في حالة السكون",
+          "allowNetwork": "السماح بالشبكة",
+          "dataClassification": "تصنيف البيانات",
+          "logRedaction": "تنقيح السجلات"
+        },
+        "rateLimit": {
+          "title": "حد المعدل",
+          "requestsPerMinute": "الطلبات في الدقيقة",
+          "requestsPerHour": "الطلبات في الساعة",
+          "requestsPerDay": "الطلبات في اليوم",
+          "burstLimit": "حد الاندفاع",
+          "throttleOnExceed": "التقييد عند التجاوز"
+        },
+        "errorHandling": {
+          "title": "معالجة الأخطاء",
+          "retryableStatusCodes": "رموز الحالة القابلة لإعادة المحاولة",
+          "nonRetryableStatusCodes": "رموز الحالة غير القابلة لإعادة المحاولة",
+          "errorMapping": "تعيين الأخطاء",
+          "remove": "إزالة",
+          "addRow": "إضافة صف"
         }
       },
       "roi": {
@@ -841,17 +1059,25 @@
           "toastTitle": "توجد أخطاء تحقق في ROI والقيمة"
         },
         "deployed": {
-          "pricePerRun": "السعر لكل تشغيل *",
+          "pricingModel": "نموذج التسعير",
+          "basePrice": "السعر الأساسي",
+          "basePricePh": "مثال: 0$",
+          "pricingOptions": {
+            "usage": "الاستخدام",
+            "subscription": "الاشتراك",
+            "free": "مجاني"
+          },
+          "pricePerRun": "السعر لكل تشغيل",
           "pricePerRunPh": "مثال: 0.15$",
-          "timeSavedPerRun": "الوقت الموفر لكل تشغيل *",
+          "timeSavedPerRun": "الوقت الموفر لكل تشغيل",
           "timeSavedPerRunPh": "مثال: 12 دقيقة",
-          "estimatedRunsPerMonth": "التشغيلات المقدرة شهريًا *",
+          "estimatedRunsPerMonth": "التشغيلات المقدرة شهريًا",
           "estimatedRunsPerMonthPh": "مثال: 15000",
-          "estimatedMonthlyPrice": "السعر الشهري المقدر *",
+          "estimatedMonthlyPrice": "السعر الشهري المقدر",
           "estimatedMonthlyPricePh": "مثال: 2250$",
-          "monthlyManualCost": "التكلفة اليدوية الشهرية *",
+          "monthlyManualCost": "التكلفة اليدوية الشهرية",
           "monthlyManualCostPh": "مثال: 75000$",
-          "monthlyManualHours": "الساعات اليدوية الشهرية *",
+          "monthlyManualHours": "الساعات اليدوية الشهرية",
           "monthlyManualHoursPh": "مثال: 3000 ساعة"
         }
       },
@@ -876,11 +1102,15 @@
       "source": {
         "repoUrl": "رابط المستودع",
         "noRepoUrl": "لا يوجد رابط مستودع",
-        "branch": "الفرع"
+        "branch": "الفرع",
+        "validationGuideLink": "دليل التحقق",
+        "validationGuideTitle": "دليل التحقق",
+        "validationGuideSubtitle": "متطلبات وفحوصات التحقق من المهارات"
       },
       "save": {
         "failedTitle": "فشل الحفظ",
         "failedDesc": "تعذر حفظ المساهمة.",
+        "duplicateDesc": "توجد مساهمة بالفعل بنفس الاسم أو المسار.",
         "deployedSuccessTitle": "تم حفظ المساهمة",
         "deployedSuccessDesc": "تم حفظ مساهمة الوكيل المنشور.",
         "successTitle": "تم حفظ المساهمة",
@@ -915,6 +1145,8 @@
         "autoFixable": "قابل للإصلاح تلقائيًا",
         "suggestedFix": "إصلاح مقترح",
         "fieldSuffixValidation": " التحقق",
+        "skillValidationName": "التحقق من المهارة",
+        "violationsTitle": "الانتهاكات",
         "status": {
           "not_started": "غير مبدوء",
           "in_progress": "قيد التنفيذ",
@@ -997,6 +1229,59 @@
         },
         "activateModal": {
           "fallbackContribution": "هذه المساهمة"
+        },
+        "authModal": {
+          "updateAuthTitle": "تحديث تفاصيل المصادقة",
+          "authTypeLabel": "نوع المصادقة",
+          "apiKeyLabel": "مفتاح API",
+          "apiKeyPlaceholder": "أدخل مفتاح API",
+          "apiKeyRequired": "مفتاح API مطلوب.",
+          "bearerTokenLabel": "رمز Bearer",
+          "bearerTokenPlaceholder": "أدخل رمز Bearer",
+          "bearerTokenRequired": "رمز Bearer مطلوب.",
+          "jwtLabel": "JWT",
+          "jwtPlaceholder": "أدخل JWT",
+          "jwtRequired": "JWT مطلوب.",
+          "clientIdLabel": "معرّف العميل",
+          "clientIdPlaceholder": "معرّف العميل",
+          "clientIdRequired": "معرّف العميل مطلوب.",
+          "clientSecretLabel": "سر العميل",
+          "clientSecretPlaceholder": "سر العميل",
+          "clientSecretRequired": "سر العميل مطلوب.",
+          "clientScopeLabel": "نطاق العميل",
+          "clientScopePlaceholder": "نطاق العميل",
+          "clientScopeRequired": "نطاق العميل مطلوب.",
+          "tokenUrlLabel": "عنوان URL للرمز المميز",
+          "tokenUrlPlaceholder": "https://...",
+          "tokenUrlRequired": "عنوان URL للرمز المميز مطلوب.",
+          "authTypeMissing": "نوع المصادقة مفقود.",
+          "unsupportedAuthType": "نوع المصادقة غير مدعوم: {{authType}}.",
+          "contributionMissing": "المساهمة المحددة مفقودة.",
+          "authIdMissing": "لم يتم العثور على معرّف المصادقة.",
+          "previousAuthMissing": "تفاصيل المصادقة السابقة غير متوفرة.",
+          "validate": "تحقق",
+          "validating": "جارٍ التحقق...",
+          "fetchFailed": "فشل في جلب بيانات المصادقة",
+          "fetchFailedDesc": "تعذر جلب تفاصيل المصادقة. يرجى المحاولة مرة أخرى لاحقًا.",
+          "fetchFailedDefault": "فشل في جلب تفاصيل المصادقة.",
+          "noAuthFound": "لم يتم العثور على تفاصيل مصادقة لهذا الوكيل.",
+          "updateFailed": "فشل تحديث المصادقة",
+          "updateFailedDefault": "فشل في تحديث تفاصيل المصادقة.",
+          "rollbackFailed": "فشل التراجع",
+          "rollbackFailedDesc": "فشل التحقق من الوكيل، كما تعذر استعادة تفاصيل المصادقة السابقة. يرجى إعادة فتح النافذة والتحقق من تفاصيل المصادقة.",
+          "manifestFetchFailed": "فشل في جلب ملف البيان",
+          "manifestFetchFailedDesc": "تعذر جلب ملف البيان لإجراء التحقق.",
+          "manifestParseError": "تعذر تحليل ملف البيان الذي تم جلبه من مخزن الكائنات.",
+          "validationTypeMissing": "نوع التحقق مفقود",
+          "validationTypeUndetermined": "تعذر تحديد ما إذا كان هذا الوكيل متوافقًا مع A2A أو MCP.",
+          "validationFailed": "فشل التحقق من الوكيل",
+          "validationFailedDesc": "فشل التحقق من الوكيل بسبب تفاصيل مصادقة غير صالحة.",
+          "validationSucceeded": "تم التحقق من الوكيل بنجاح",
+          "validationSuccessDesc": "تم تحديث تفاصيل المصادقة واكتمل التحقق من الوكيل بنجاح.",
+          "validationSectionLabel": "التحقق",
+          "recommendedActions": "الإجراءات الموصى بها",
+          "showValue": "إظهار القيمة",
+          "hideValue": "إخفاء القيمة"
         },
         "contributionTypes": {
           "manifest": "manifest",
@@ -1085,11 +1370,20 @@
         "placeholder": "اختر بيئة تشغيل",
         "emptyRuntimeList": "لم يتم إرجاع أي بيئات تشغيل. حاول لاحقًا أو تواصل مع الدعم.",
         "options": {
+          "externalAgent": "وكيل خارجي",
           "default": "افتراضي",
-          "kubernetes": "Kubernetes",
-          "amazonBedrock": "Amazon Bedrock",
-          "azureAiAgentService": "Azure AI Agent Service",
-          "vertexAiAgentBuilder": "Vertex AI Agent Builder"
+          "kubernetes": "كوبرنيتيس",
+          "amazonBedrock": "أمازون بيدروك",
+          "azureAiAgentService": "خدمة وكلاء الذكاء الاصطناعي في أزور",
+          "vertexAiAgentBuilder": "منشئ وكلاء فيرتكس للذكاء الاصطناعي",
+          "bedrockEnvironment": "بيئة بيدروك",
+          "demonstrationRuntime": "بيئة تشغيل تجريبية",
+          "googleVertexAi": "جوجل فيرتكس للذكاء الاصطناعي",
+          "azureOpenAiRuntime": "بيئة تشغيل أزور أوبن أي آي",
+          "customRuntime": "بيئة تشغيل مخصصة",
+          "internalAgent": "وكيل داخلي",
+          "demo2ExecutionEnvironment": "بيئة تنفيذ العرض التوضيحي 2",
+          "demo3ExecutionEnvironment": "بيئة تنفيذ العرض التوضيحي 3"
         },
         "loadSuccessTitle": "تم تحميل فحوصات الامتثال",
         "loadSuccessDesc": "بيانات الامتثال جاهزة لهذا القسم.",
@@ -1235,7 +1529,9 @@
             "descriptionMin": "يجب أن يكون الوصف 300 حرفا على الأقل.",
             "domainRequired": "اختر مجالا واحدا على الأقل.",
             "departmentRequired": "القسم مطلوب.",
-            "capabilitiesRequired": "أضف قدرة واحدة على الأقل."
+            "capabilitiesRequired": "أضف قدرة واحدة على الأقل.",
+            "capabilityMaxLength": "يجب أن تكون كل قدرة 50 حرفًا أو أقل.",
+            "capabilityDuplicate": "القدرة مضافة بالفعل."
           }
         },
         "connectionDetails": {
@@ -1295,6 +1591,82 @@
           "failedDesc": "فشل التحقق من الاتصال.",
           "successTitle": "تم التحقق من الاتصال",
           "successDesc": "تم التحقق من اتصال MCP بنجاح."
+        }
+      },
+      "skillModes": {
+        "bannerTitle": "المساهمة بمهارة",
+        "bannerSubtitle": "اختر كيف تريد المساهمة بمهارتك",
+        "packaged": {
+          "title": "مهارة معبأة",
+          "description": "تحميل أداة مهارة معبأة للتسجيل"
+        },
+        "deployed": {
+          "title": "مهارة منشورة",
+          "description": "تسجيل مهارة منشورة موجودة مع التحقق من نقطة النهاية"
+        },
+        "sourcecode": {
+          "title": "الكود المصدري",
+          "description": "تحميل الكود المصدري للمهارة للبناء والنشر المُدار من المنصة"
+        }
+      },
+      "skill": {
+        "step4": {
+          "title": {
+            "deployed": "تسجيل مهارة منشورة",
+            "sourcecode": "تحميل الكود المصدري للمهارة"
+          },
+          "subtitle": {
+            "default": "قدم المعلومات المطلوبة لتسجيل مهارتك",
+            "deployed": "قدم المعلومات المطلوبة لتسجيل مهارتك المنشورة"
+          }
+        },
+        "basic": {
+          "name": "اسم المهارة",
+          "namePlaceholder": "مثال: مهارة ملخص الحوادث",
+          "descriptionPlaceholder": "صف ما تفعله مهارتك...",
+          "version": "الإصدار",
+          "executable": "قابل للتنفيذ",
+          "errors": {
+            "nameRequired": "اسم المهارة مطلوب.",
+            "versionRequired": "الإصدار مطلوب.",
+            "versionFormat": "يجب أن يكون الإصدار بتنسيق 1.0.0.",
+            "capabilitiesRequired": "أضف قدرة واحدة على الأقل.",
+            "capabilityMaxLength": "يجب أن تكون كل قدرة 50 حرفًا أو أقل.",
+            "capabilityDuplicate": "القدرة مضافة بالفعل."
+          }
+        },
+        "connectionDetails": {
+          "baseUrl": "عنوان URL الأساسي",
+          "requestProtocol": "بروتوكول الطلب",
+          "healthEndpoint": "نقطة نهاية الصحة",
+          "healthMethod": "طريقة الصحة",
+          "discoveryEndpoint": "نقطة نهاية الاكتشاف",
+          "discoveryMethod": "طريقة الاكتشاف",
+          "invokeEndpoint": "نقطة نهاية الاستدعاء",
+          "invokeMethod": "طريقة الاستدعاء",
+          "inputSchema": "مخطط الإدخال",
+          "outputSchema": "مخطط الإخراج",
+          "errors": {
+            "baseUrlRequired": "عنوان URL الأساسي مطلوب.",
+            "healthEndpointRequired": "نقطة نهاية الصحة مطلوبة.",
+            "healthMethodRequired": "طريقة الصحة مطلوبة.",
+            "discoveryEndpointRequired": "نقطة نهاية الاكتشاف مطلوبة.",
+            "discoveryMethodRequired": "طريقة الاكتشاف مطلوبة.",
+            "invokeEndpointRequired": "نقطة نهاية الاستدعاء مطلوبة.",
+            "invokeMethodRequired": "طريقة الاستدعاء مطلوبة."
+          }
+        },
+        "validateConnection": {
+          "oneLiner": "تحقق من اتصال المهارة واكتشف نقاط النهاية المتاحة."
+        },
+        "validate": {
+          "successTitle": "نجح التحقق",
+          "successDesc": "تم التحقق من المهارة بنجاح.",
+          "failedTitle": "فشل التحقق",
+          "failedDesc": "فشل التحقق من المهارة."
+        },
+        "review": {
+          "missingSkillId": "معرف المهارة مفقود. احفظ المساهمة قبل تقديم المراجعة."
         }
       }
     },
@@ -1385,6 +1757,7 @@
       "title": "لوحة التحقق",
       "subtitle": "راجع وتحقق من الأصول المرسلة",
       "summary": {
+        "total": "إجمالي المراجعات",
         "pending": "قيد الانتظار",
         "approved": "موافق عليه",
         "needsChanges": "يحتاج تعديلات",
@@ -1440,6 +1813,11 @@
         "warning": "تحذير",
         "failed": "فشل"
       },
+        "deployedApprove": {
+        "deployedAgentFullSuccessTitle": "ناجح",
+        "deployedAgentFullSuccessDesc": "نجاح"
+      },
+      
       "fixBadge": "إصلاح",
       "fixPrefix": "إصلاح:",
       "emptyState": "لا توجد عناصر تطابق عوامل التصفية"
@@ -1559,6 +1937,24 @@
       "enterpriseTier": "فئة المؤسسات",
       "costBreakdown": "تفصيل التكاليف",
       "noCostBreakdownAvailable": "لا يوجد تفصيل للتكاليف متاح",
+      "costBreakdownItems": {
+        "compute": "الحوسبة",
+        "Compute": "الحوسبة",
+        "apiCalls": "مكالمات API",
+        "Api Calls": "مكالمات API",
+        "storage": "التخزين",
+        "Storage": "التخزين",
+        "support": "الدعم",
+        "Support": "الدعم",
+        "infrastructure": "البنية التحتية",
+        "licensing": "الترخيص",
+        "maintenance": "الصيانة",
+        "training": "التدريب",
+        "integration": "التكامل",
+        "data": "البيانات",
+        "network": "الشبكة",
+        "security": "الأمان"
+      },
       "noPricingAvailable": "لا توجد معلومات تسعير متاحة",
       "noPricingProvided": "لم يتم تقديم معلومات تسعير لهذا الوكيل.",
       "noRoiDataAvailable": "لا توجد بيانات عائد الاستثمار متاحة",
@@ -1569,6 +1965,8 @@
       "allReleasesFor": "كل الإصدارات لـ {{name}}",
       "noVersionHistoryAvailable": "لا يوجد سجل إصدارات متاح",
       "noVersionInfoProvided": "لم يتم تقديم معلومات إصدار لهذا الوكيل.",
+      "comingSoon": "قريبًا",
+      "versionsComingSoon": "سيتوفر سجل الإصدارات قريبًا.",
       "noComplianceDataAvailable": "لا توجد بيانات امتثال متاحة",
       "noComplianceProvided": "لم يتم تقديم معلومات امتثال لهذا الوكيل.",
       "sections": {
@@ -1584,11 +1982,17 @@
       },
       "exec": {
         "initialize": "تهيئة",
+        "initializeDesc": "تحميل تكوين {{name}}",
         "authenticate": "مصادقة",
+        "authenticateDesc": "التحقق من بيانات الاعتماد والأذونات",
         "connect": "اتصال",
+        "connectDesc": "الاتصال بـ {{integration}}",
         "process": "معالجة",
+        "processDesc": "تنفيذ خط أنابيب التحليل الأساسي",
         "validate": "تحقق",
-        "output": "إخراج"
+        "validateDesc": "تشغيل فحوصات الامتثال والجودة",
+        "output": "إخراج",
+        "outputDesc": "إنشاء النتائج والإشعارات"
       },
       "techDocs": {
         "apiReference": "مرجع API",
@@ -1615,6 +2019,9 @@
         "impactSummary": "ملخص أثر عائد الاستثمار",
         "noSummaryAvailable": "لا يوجد ملخص متاح."
       },
+      "versionChanges": {
+        "improvedFaultDetection": "تحسين دقة اكتشاف الأعطال بنسبة 12%"
+      },
       "versionStatus": {
         "current": "حالي",
         "stable": "مستقر",
@@ -1627,6 +2034,11 @@
       }
     },
     "chat": {
+      "online": "متصل",
+      "sessions": "الجلسات",
+      "untitledChat": "محادثة بدون عنوان",
+      "newSession": "جلسة جديدة",
+      "sessionLimitReached": "تم الوصول إلى حد الجلسات (الحد الأقصى {{max}}). احذف جلسة لبدء جلسة جديدة.",
       "suggestedQuestions": "أسئلة مقترحة",
       "typeAnswerOrClickOption": "اكتب إجابتك أو انقر على خيار...",
       "askAnything": "اسأل {{name}} أي شيء..."

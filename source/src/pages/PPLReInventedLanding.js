@@ -235,8 +235,8 @@ function LandingInner() {
               <DropdownMenuTrigger asChild>
                 <button
                   className={`flex h-9 items-center gap-2 rounded-xl px-3 ${tokens.textSecondary} transition-colors hover:opacity-80`}
-                  title={tr("changeLanguage", { defaultValue: "Change language" })}
-                  aria-label={tr("changeLanguage", { defaultValue: "Change language" })}
+                  title={tr("common.changeLanguage", { defaultValue: "Change language" })}
+                  aria-label={tr("common.changeLanguage", { defaultValue: "Change language" })}
                   type="button"
                 >
                   <Globe className="h-4 w-4" />
@@ -245,7 +245,7 @@ function LandingInner() {
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-64 p-0 overflow-hidden">
                 <DropdownMenuLabel className="px-5 py-4 text-[15px] font-semibold">
-                  {tr("changeLanguage", { defaultValue: "Language" })}
+                  {tr("common.changeLanguage", { defaultValue: "Change language" })}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {languageOptions.map((option) => (
@@ -357,7 +357,7 @@ function LandingInner() {
           </div>
         </section>
 
-        <section className="px-6 py-16 md:px-12 lg:px-16">
+        <section className="px-6 py-24 md:px-12 lg:px-16">
           <div className="mx-auto grid max-w-[1200px] gap-6 lg:grid-cols-[1.1fr_0.9fr] lg:items-center">
             <motion.div {...fadeUp(0.05)}>
               <h2 className={`text-3xl font-bold ${tokens.textPrimary}`}>{tr("ppl.landing.overview.title", { defaultValue: "Why start from the landing page" })}</h2>
@@ -414,7 +414,7 @@ function LandingInner() {
           </div>
         </section>
 
-        <section id="landing-catalog" className="px-6 py-16 md:px-12 lg:px-16">
+        <section id="landing-catalog" className="px-6 py-24 md:px-12 lg:px-16">
           <div className="mx-auto max-w-[1200px]">
             <motion.div {...fadeUp(0)}>
               <h2 className={`text-3xl font-bold ${tokens.textPrimary}`}>{tr("ppl.landing.preview.title", { defaultValue: "Marketplace preview" })}</h2>
@@ -469,7 +469,7 @@ function LandingInner() {
           </div>
         </section>
 
-        <section className="px-6 py-16 md:px-12 lg:px-16">
+        <section className="px-6 py-24 md:px-12 lg:px-16">
           <div className="mx-auto max-w-[1200px]">
             <motion.div {...fadeUp(0)} className={`rounded-[32px] border px-6 py-10 md:px-10 ${tokens.cardBg} ${tokens.border}`}>
               <div className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
