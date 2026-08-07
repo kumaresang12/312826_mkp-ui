@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
@@ -20,12 +20,26 @@ const SECTIONS = [
   { id: "governance", label: "Governance", icon: Shield },
 ];
 
+const getDynamicTabLayout = (tabCount) => {
+  if (tabCount <= 4) {
+    return { containerClass: "justify-center gap-4", buttonClass: "min-w-[184px] px-5" };
+  }
+  if (tabCount <= 6) {
+    return { containerClass: "justify-center gap-2.5", buttonClass: "min-w-[148px] px-4" };
+  }
+  if (tabCount <= 8) {
+    return { containerClass: "justify-center gap-2", buttonClass: "min-w-[132px] px-3.5" };
+  }
+  return { containerClass: "justify-center gap-1.5", buttonClass: "min-w-[116px] px-3" };
+};
+
 export default function DataProductDetailPanel({ agent, light, t, onBack, manifestData }) {
   const { t: tr } = useTranslation();
   const { theme } = usePPLTheme();
   const a = accent(theme);
   const [activeSection, setActiveSection] = useState("overview");
   const [expandedLineageRow, setExpandedLineageRow] = useState(null);
+  const sectionTabsLayout = useMemo(() => getDynamicTabLayout(SECTIONS.length), []);
 
   // Use the manifest data passed from AgentDetailPanel (already fetched from S3)
   const data = manifestData || {};
@@ -75,12 +89,12 @@ export default function DataProductDetailPanel({ agent, light, t, onBack, manife
       </div>
 
       {/* Section Nav */}
-      <div className={`flex gap-1 p-1 rounded-xl ${t.cardBg} border ${t.border} mb-6 overflow-x-auto`}>
+      <div className={`flex flex-wrap items-center p-1.5 rounded-xl ${t.cardBg} border ${t.border} mb-6 ${sectionTabsLayout.containerClass}`}>
         {SECTIONS.map((s) => (
           <button
             key={s.id}
             onClick={() => setActiveSection(s.id)}
-            className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${
+            className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-all ${sectionTabsLayout.buttonClass} ${
               activeSection === s.id
                 ? `${a.solidBg} text-white shadow-md`
                 : `${t.textSecondary} hover:${t.textPrimary} ${a.softHover}`

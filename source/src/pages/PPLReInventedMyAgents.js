@@ -1,10 +1,10 @@
 import React, { useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
-import { Clock, Heart, Star, TrendingUp } from "lucide-react";
+import { Clock, Heart, TrendingUp } from "lucide-react";
 import { useLocation, useNavigate, useOutletContext } from "react-router-dom";
 import { useDispatch, useSelector } from 'react-redux';
 import { useQuery, useMutation } from "@apollo/client/react";
-import { fetchFavoriteAgentsQuery, recommendAgentsQuery } from "../helpers/GraphQL/Queries.js";
+import { fetchFavoriteAgentsQuery } from "../helpers/GraphQL/Queries.js";
 import { CLONE_AND_DOWNLOAD_REPO } from "../helpers/GraphQL/Mutations";
 import { toast } from "@/components/ui/sonner";
 import { useTranslation } from "react-i18next";
@@ -32,15 +32,6 @@ export default function PPLReInventedMyAgents() {
     skip: isConsumerPersona || !enterpriseId,
   });
 
-  const { data: recommendedData, loading: recommendedLoading } = useQuery(recommendAgentsQuery, {
-    variables: {
-      name: enterpriseId,
-      departmentId: 1,
-      domainIds: [1],
-      lang: selectedLanguage
-    },
-    skip: isConsumerPersona || !enterpriseId,
-  });
   const favoriteAssetsData = useMemo(
     () => fetchFavoriteAgentsData?.fetchFavoriteAgents?.data ?? [],
     [fetchFavoriteAgentsData],
@@ -128,6 +119,7 @@ export default function PPLReInventedMyAgents() {
         onRun={() => setRunningAgent(asset)}
         onDetails={() => onOpenDetails(asset)}
         hideRun={assetView !== "agents"}
+        hideRating
         showDownload={isDownloadable}
         onDownload={() => (assetView==="plugins" ? handlePluginDownload(asset):handleSkillDownload(asset))}
         fetchFavorite={() => refetchFavoriteAgents()}
@@ -143,13 +135,6 @@ export default function PPLReInventedMyAgents() {
     return favoriteAssetsData?.recentlyusedAssets ?? [];
   }, [favoriteAssetsData]);
 
-  const recommended = useMemo(() => {
-    if (recommendedData?.recommendAgents?.data?.length > 0) {
-      return recommendedData.recommendAgents.data;
-    }
-    return [];
-  }, [recommendedData]);
-
   const sectionLoadingText = (
     <div className={`min-h-[64px] ${t.textMuted} flex items-start text-sm`}>
       {tr("common.loading", { defaultValue: "Loading..." })}
@@ -160,12 +145,11 @@ export default function PPLReInventedMyAgents() {
   return (
     <div className="space-y-8">
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
         {[
           { label: tr("common.favorites", { defaultValue: "Favorites" }), value: String(favorites.length), icon: Heart, color: "text-[hsl(0_72%_55%)]" },
-          { label: tr("common.recentlyUsed", { defaultValue: "Recently Used" }), value: String(recent.length), icon: Clock, color: a.softText },
-          { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: "3,247", icon: TrendingUp, color: "text-[hsl(152_60%_45%)]" },
-          { label: tr("common.avgRating", { defaultValue: "Avg Rating" }), value: "4.86", icon: Star, color: "text-[hsl(25_95%_53%)]" },
+          { label: tr("common.recentlyUsed", { defaultValue: "Recently Used" }), value: tr("common.na", { defaultValue: "N/A" }), icon: Clock, color: a.softText },
+          { label: tr("common.totalRuns", { defaultValue: "Total Runs" }), value: tr("common.na", { defaultValue: "N/A" }), icon: TrendingUp, color: "text-[hsl(152_60%_45%)]" },
         ].map((s, i) => (
           <motion.div
             key={s.label}
@@ -270,24 +254,6 @@ export default function PPLReInventedMyAgents() {
           </div>
         </div>
       </section>*/}
-
-      {/* Recommended */}
-      <section>
-        <div className="flex items-center gap-2 mb-5">
-          <TrendingUp className="h-5 w-5 text-[hsl(152_60%_45%)]" />
-          <h2 className={`text-lg font-medium ${t.textPrimary}`}>{tr("common.recommendedForYou", { defaultValue: "Recommended for You" })}</h2>
-          <span className={`text-xs ${t.textMuted} ml-2`}>{tr("ppl.myAgents.recommendedSubtitle", { defaultValue: "Based on your role & usage patterns" })}</span>
-        </div>
-        {recommendedLoading ? (
-          sectionLoadingText
-        ) : (
-          <div className={`grid grid-cols-1 sm:grid-cols-3 xl:grid-cols-3 gap-5 ${t.textMuted}`}>
-            {recommended && recommended.length > 0 ? recommended.map((agent, i) => (
-              <PPLAgentCard key={agent.id} agent={agent} index={i} onRun={() => setRunningAgent(agent)} onDetails={() => onOpenDetails(agent)} fetchFavorite={() => refetchFavoriteAgents()} />
-            )) : tr("common.noDataFound", { defaultValue: "No data found" })}
-          </div>
-        )}
-      </section>
     </div>
   );
 }
